@@ -14,3 +14,4 @@ class SymbolId(StrEnum):
     RAINBOW = "rainbow"
     SHAMROCK = "shamrock"
     HAT = "hat"
+    WILD = "wild"

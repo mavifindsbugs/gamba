@@ -58,6 +58,7 @@ class SlotSoundFx:
         self._loop_channel: Any | None = None
         self._reel_spin_channels: list[Any] = []
         self._reel_stop_channels: list[Any] = []
+        self._feature_channel: Any | None = None
         self._sounds: dict[str, Any] = {}
 
     def spin_start(self) -> None:
@@ -101,6 +102,14 @@ class SlotSoundFx:
     def win(self, *, big: bool) -> None:
         self._play("win_big" if big else "win")
 
+    def feature_trigger(self) -> None:
+        if not self._ensure_ready():
+            return
+        if self._feature_channel is not None:
+            self._play_on_channel("feature_trigger", self._feature_channel)
+            return
+        self._play("feature_trigger")
+
     def _play(self, clip_name: str) -> None:
         if not self._ensure_ready():
             return
@@ -139,6 +148,7 @@ class SlotSoundFx:
             self._loop_channel = pygame.mixer.Channel(0)
             self._reel_spin_channels = [pygame.mixer.Channel(i) for i in range(1, 9)]
             self._reel_stop_channels = [pygame.mixer.Channel(i) for i in range(9, 17)]
+            self._feature_channel = pygame.mixer.Channel(17)
             self._sounds = self._build_sounds(pygame)
             self._enabled = True
         except Exception:
@@ -214,6 +224,66 @@ class SlotSoundFx:
                             _tone(523.25, 0.22, sr, 0.14, 1.9),
                             _tone(783.99, 0.22, sr, 0.22, 1.8),
                             _tone(1046.5, 0.22, sr, 0.10, 2.0),
+                        ]
+                    ),
+                ]
+            ),
+            "feature_trigger": _build_clip(
+                [
+                    _mix(
+                        [
+                            _tone(392.0, 0.08, sr, 0.13, 2.9),
+                            _tone(587.33, 0.08, sr, 0.09, 3.0),
+                        ]
+                    ),
+                    _silence(0.02, sr),
+                    _mix(
+                        [
+                            _tone(523.25, 0.08, sr, 0.16, 2.6),
+                            _tone(783.99, 0.08, sr, 0.11, 2.8),
+                        ]
+                    ),
+                    _silence(0.02, sr),
+                    _mix(
+                        [
+                            _tone(659.25, 0.10, sr, 0.19, 2.3),
+                            _tone(987.77, 0.10, sr, 0.13, 2.5),
+                        ]
+                    ),
+                    _silence(0.02, sr),
+                    _mix(
+                        [
+                            _tone(783.99, 0.11, sr, 0.20, 2.2),
+                            _tone(1174.66, 0.11, sr, 0.14, 2.4),
+                        ]
+                    ),
+                    _silence(0.02, sr),
+                    _mix(
+                        [
+                            _tone(659.25, 0.08, sr, 0.15, 2.5),
+                            _tone(1318.51, 0.08, sr, 0.09, 2.8),
+                        ]
+                    ),
+                    _silence(0.018, sr),
+                    _mix(
+                        [
+                            _tone(880.0, 0.10, sr, 0.19, 2.3),
+                            _tone(1320.0, 0.10, sr, 0.13, 2.5),
+                        ]
+                    ),
+                    _silence(0.02, sr),
+                    _mix(
+                        [
+                            _tone(1046.5, 0.20, sr, 0.24, 1.9),
+                            _tone(1567.98, 0.20, sr, 0.16, 2.1),
+                            _tone(2093.0, 0.20, sr, 0.06, 2.2),
+                        ]
+                    ),
+                    _silence(0.015, sr),
+                    _mix(
+                        [
+                            _tone(1318.51, 0.24, sr, 0.16, 1.8),
+                            _tone(1760.0, 0.24, sr, 0.10, 2.0),
                         ]
                     ),
                 ]

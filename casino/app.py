@@ -23,7 +23,6 @@ class LobbyScreen(Screen):
         yield Center(
             Vertical(
                 Label("GAMBA", id="lobby-title"),
-                Label("Neon Terminal Casino", id="lobby-subtitle"),
                 Label("$0", id="lobby-balance"),
                 *[
                     Button(f"Play  {m.name}", id=f"play-{_SCREEN_NAME[m.name]}", variant="success")

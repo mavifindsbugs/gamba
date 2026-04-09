@@ -81,12 +81,24 @@ Button:hover {
     padding: 1 2;
 }
 
+#jackpot-overview {
+    width: 100%;
+    height: 3;
+    padding: 0 1;
+    border: round #4ea66b;
+    background: #0b1f14;
+    color: #9fe4ad;
+    text-style: bold;
+    content-align: center middle;
+}
+
 #slots-title {
     width: 100%;
     content-align: center middle;
     color: #f6ce77;
     text-style: bold;
     margin-bottom: 1;
+    margin-top: 1;
 }
 
 #slots-title.title-glow {
@@ -163,6 +175,36 @@ Button:hover {
     background: #3c250c;
 }
 
+.reel.hit-clover {
+    border: heavy #8fe47a;
+    background: #102d14;
+}
+
+.reel.hit-coin {
+    border: heavy #ffe588;
+    background: #3b2d0e;
+}
+
+.reel.hit-rainbow {
+    border: heavy #8fdfff;
+    background: #1b1534;
+}
+
+.reel.hit-shamrock {
+    border: heavy #ffd373;
+    background: #36240d;
+}
+
+.reel.hit-hat {
+    border: heavy #c8c4f4;
+    background: #231d34;
+}
+
+.reel.hit-wild {
+    border: heavy #fff0a6;
+    background: #55111e;
+}
+
 #bet-label {
     width: 100%;
     color: #ffd373;
@@ -180,7 +222,6 @@ Button:hover {
     width: 100%;
     color: #f4e6c8;
     content-align: center middle;
-    margin-top: 1;
     margin-bottom: 1;
 }
 

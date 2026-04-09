@@ -19,3 +19,22 @@ class SpinResult(BaseModel, frozen=True):
     wins: tuple[WinLine, ...]
     total_multiplier: int
     free_spins_awarded: int = 0
+    bonus_triggered: bool = False
+    bonus_payout: int = 0
+    bonus_locked_symbols: int = 0
+    bonus_initial_symbols: int = 0
+    bonus_respins_played: int = 0
+    bonus_respins_left: int = 0
+    bonus_new_symbols: int = 0
+    bonus_active: bool = False
+    bonus_completed: bool = False
+    bonus_trigger_symbol: SymbolId | None = None
+    bonus_values: tuple["BonusSymbolValue", ...] = ()
+
+
+class BonusSymbolValue(BaseModel, frozen=True):
+    symbol: SymbolId
+    tier_name: str
+    amount: int
+    color: str
+    position: tuple[int, int] | None = None

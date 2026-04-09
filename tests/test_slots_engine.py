@@ -1,13 +1,15 @@
 import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
+from math import comb
 
 from casino.core.wallet import Wallet
 from casino.games.slots.application.session import SlotSession
 from casino.games.slots.domain.engine import SlotEngine
-from casino.games.slots.domain.machines import NEON_CLASSIC
-from casino.games.slots.domain.models import Grid
+from casino.games.slots.domain.machines import NEON_CLASSIC, SHAMROCK_SPINS
+from casino.games.slots.domain.models import Grid, SpinResult
 from casino.games.slots.domain.symbols import SymbolId
+from casino.games.slots.ui.reel_widget import ReelWidget
 
 
 def make_engine(seed: int = 0) -> SlotEngine:
@@ -100,6 +102,93 @@ class TestSlotEngine:
         for row in result.grid:
             for symbol in row:
                 assert symbol in valid
+
+    def test_wild_substitutes_for_best_symbol(self) -> None:
+        engine = SlotEngine(SHAMROCK_SPINS, seed=1)
+        grid = (
+            (SymbolId.WILD, SymbolId.COIN, SymbolId.COIN, SymbolId.COIN, SymbolId.HAT),
+            (SymbolId.HAT, SymbolId.HAT, SymbolId.SHAMROCK, SymbolId.CLOVER, SymbolId.COIN),
+            (SymbolId.COIN, SymbolId.SHAMROCK, SymbolId.RAINBOW, SymbolId.HAT, SymbolId.CLOVER),
+            (SymbolId.RAINBOW, SymbolId.COIN, SymbolId.CLOVER, SymbolId.COIN, SymbolId.SHAMROCK),
+        )
+        wins = engine._evaluate_paylines(grid, active_line_count=1)
+        assert len(wins) == 1
+        assert wins[0].symbol == SymbolId.COIN
+        assert wins[0].match_count == 4
+
+    def test_wild_does_not_substitute_scatter_symbol(self) -> None:
+        engine = SlotEngine(SHAMROCK_SPINS, seed=1)
+        grid = (
+            (SymbolId.WILD, SymbolId.CLOVER, SymbolId.CLOVER, SymbolId.CLOVER, SymbolId.HAT),
+            (SymbolId.HAT, SymbolId.HAT, SymbolId.SHAMROCK, SymbolId.CLOVER, SymbolId.COIN),
+            (SymbolId.COIN, SymbolId.SHAMROCK, SymbolId.RAINBOW, SymbolId.HAT, SymbolId.CLOVER),
+            (SymbolId.RAINBOW, SymbolId.COIN, SymbolId.CLOVER, SymbolId.COIN, SymbolId.SHAMROCK),
+        )
+        wins = engine._evaluate_paylines(grid, active_line_count=1)
+        assert not wins
+
+    def test_hold_and_spin_triggers_on_five_clovers(self) -> None:
+        engine = SlotEngine(SHAMROCK_SPINS, seed=1)
+        grid = (
+            (SymbolId.CLOVER, SymbolId.CLOVER, SymbolId.CLOVER, SymbolId.HAT, SymbolId.CLOVER),
+            (SymbolId.HAT, SymbolId.SHAMROCK, SymbolId.COIN, SymbolId.RAINBOW, SymbolId.CLOVER),
+            (SymbolId.COIN, SymbolId.RAINBOW, SymbolId.HAT, SymbolId.COIN, SymbolId.SHAMROCK),
+            (SymbolId.RAINBOW, SymbolId.COIN, SymbolId.HAT, SymbolId.SHAMROCK, SymbolId.COIN),
+        )
+        bonus_triggered, bonus_active, _, initial, values, respins_left = engine._start_hold_and_spin(
+            grid,
+            total_bet=50,
+        )
+        assert bonus_triggered
+        assert bonus_active
+        assert initial >= 5
+        assert len(values) == initial
+        assert respins_left == 3
+
+    def test_clover_jackpot_values_scale_with_total_bet(self) -> None:
+        grid = (
+            (SymbolId.CLOVER, SymbolId.CLOVER, SymbolId.CLOVER, SymbolId.CLOVER, SymbolId.CLOVER),
+            (SymbolId.HAT, SymbolId.SHAMROCK, SymbolId.COIN, SymbolId.RAINBOW, SymbolId.COIN),
+            (SymbolId.COIN, SymbolId.RAINBOW, SymbolId.HAT, SymbolId.COIN, SymbolId.SHAMROCK),
+            (SymbolId.RAINBOW, SymbolId.COIN, SymbolId.HAT, SymbolId.SHAMROCK, SymbolId.COIN),
+        )
+        low_values = SlotEngine(SHAMROCK_SPINS, seed=7)._start_hold_and_spin(grid, total_bet=10)[4]
+        high_values = SlotEngine(SHAMROCK_SPINS, seed=7)._start_hold_and_spin(grid, total_bet=50)[4]
+
+        assert len(low_values) == len(high_values)
+        assert tuple(value.amount for value in high_values) == tuple(
+            value.amount * 5 for value in low_values
+        )
+
+    def test_clover_jackpot_tiers_match_current_total_bet_targets(self) -> None:
+        rule = SHAMROCK_SPINS.features.hold_and_spin_rules[0]
+        resolved = {
+            tier.name: tier.resolve_amount(total_bet=50)
+            for tier in rule.jackpot_tiers
+        }
+
+        assert resolved == {
+            "mini": 50,
+            "medium": 100,
+            "large": 500,
+            "jackpot": 7500,
+        }
+
+    def test_clover_five_symbol_trigger_probability_is_not_too_high(self) -> None:
+        clover_weight = SHAMROCK_SPINS.symbol_by_id(SymbolId.CLOVER).weight
+        total_weight = sum(symbol.weight for symbol in SHAMROCK_SPINS.symbols)
+        p = clover_weight / total_weight
+        trigger_probability = sum(
+            comb(20, k) * (p**k) * ((1 - p) ** (20 - k))
+            for k in range(5, 21)
+        )
+        assert trigger_probability < 0.15
+
+    def test_book_of_bra_has_no_hold_and_spin_bonus(self) -> None:
+        result = SlotEngine(NEON_CLASSIC, seed=42).spin()
+        assert not result.bonus_triggered
+        assert result.bonus_payout == 0
+        assert result.bonus_values == ()
 
     @given(seed=st.integers(min_value=0, max_value=10_000))
     @settings(max_examples=200)
@@ -195,6 +284,90 @@ class TestSlotSession:
         session = self._session(bet=25)
         session.set_active_lines(10)
         assert session.total_bet == 250
+
+    def test_free_spin_is_consumed_without_wallet_debit(self) -> None:
+        session = SlotSession(
+            engine=SlotEngine(SHAMROCK_SPINS, seed=2),
+            wallet=Wallet(balance=500),
+            bet=10,
+        )
+        session.set_active_lines(1)
+        session._free_spins_remaining = 1
+
+        before = session.wallet.balance
+        outcome = session.spin()
+
+        assert outcome.used_free_spin
+        assert outcome.spin_cost == 0
+        assert outcome.wallet_after.balance >= before
+
+    def test_bet_and_lines_are_locked_during_free_spins(self) -> None:
+        session = SlotSession(
+            engine=SlotEngine(SHAMROCK_SPINS, seed=2),
+            wallet=Wallet(balance=500),
+            bet=10,
+        )
+        session.set_active_lines(10)
+        starting_bet = session.bet
+        starting_lines = session.active_lines
+        session._free_spins_remaining = 3
+
+        session.adjust_bet_preset(1)
+        session.adjust_active_lines(1)
+
+        assert session.bet == starting_bet
+        assert session.active_lines == starting_lines
+
+    def test_secret_guarantee_forces_next_spin_to_award_bonus(self) -> None:
+        class SequenceEngine:
+            def __init__(self) -> None:
+                self._config = SHAMROCK_SPINS
+                self.calls = 0
+
+            def spin(
+                self,
+                active_line_count: int | None = None,
+                total_bet: int = 1,
+            ) -> SpinResult:
+                self.calls += 1
+                empty_grid = tuple(
+                    tuple(SymbolId.COIN for _ in range(SHAMROCK_SPINS.cols))
+                    for _ in range(SHAMROCK_SPINS.rows)
+                )
+                if self.calls == 1:
+                    return SpinResult(grid=empty_grid, wins=(), total_multiplier=0, free_spins_awarded=0)
+                return SpinResult(
+                    grid=empty_grid,
+                    wins=(),
+                    total_multiplier=0,
+                    free_spins_awarded=0,
+                    bonus_triggered=True,
+                    bonus_payout=500,
+                )
+
+        engine = SequenceEngine()
+        session = SlotSession(engine=engine, wallet=Wallet(balance=500), bet=10)
+        session.arm_guaranteed_next_free_spin()
+
+        outcome = session.spin()
+
+        assert engine.calls == 2
+        assert outcome.result.bonus_triggered
+        assert outcome.result.bonus_payout == 500
+
+
+class TestReelWidget:
+    def test_highlight_styles_override_theme_and_clear_restores_it(self) -> None:
+        reel = ReelWidget(0)
+
+        reel.set_base_style("#123456", "#112233")
+        assert reel.styles.css == "background: #112233;\nborder: heavy #123456;"
+
+        reel.apply_win_classes({"hit-gem"})
+        assert reel.styles.css == "background: #122F3D;\nborder: heavy #80DFFF;"
+
+        reel.clear_win_classes()
+        assert reel.styles.css == "background: #112233;\nborder: heavy #123456;"
 
     @given(seed=st.integers(0, 5000))
     @settings(max_examples=100)

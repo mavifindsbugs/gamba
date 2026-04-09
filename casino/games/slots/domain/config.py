@@ -31,6 +31,115 @@ class WeightedSymbol(BaseModel, frozen=True):
         return self.payouts[count - 3]
 
 
+class WildRule(BaseModel, frozen=True):
+    symbol: SymbolId
+    does_not_substitute: tuple[SymbolId, ...] = ()
+
+
+class FreeSpinRule(BaseModel, frozen=True):
+    trigger_symbol: SymbolId
+    awards: tuple[tuple[int, int], ...]
+    anywhere: bool = True
+
+    @field_validator("awards")
+    @classmethod
+    def valid_awards(cls, v: tuple[tuple[int, int], ...]) -> tuple[tuple[int, int], ...]:
+        if not v:
+            raise ValueError("free-spin awards must define at least one threshold")
+
+        sorted_awards = tuple(sorted(v, key=lambda item: item[0]))
+        if sorted_awards != v:
+            raise ValueError("free-spin awards must be sorted by trigger count")
+
+        previous_count = 0
+        for trigger_count, spins in v:
+            if trigger_count <= previous_count:
+                raise ValueError("free-spin trigger counts must be strictly increasing")
+            if trigger_count <= 0 or spins <= 0:
+                raise ValueError("free-spin trigger counts and awards must be positive")
+            previous_count = trigger_count
+        return v
+
+    def awarded_for_count(self, count: int) -> int:
+        awarded = 0
+        for trigger_count, spins in self.awards:
+            if count < trigger_count:
+                break
+            awarded = spins
+        return awarded
+
+
+class SlotMachineFeatures(BaseModel, frozen=True):
+    wild_rules: tuple[WildRule, ...] = ()
+    free_spin_rules: tuple[FreeSpinRule, ...] = ()
+    hold_and_spin_rules: tuple["HoldAndSpinRule", ...] = ()
+
+
+class JackpotTier(BaseModel, frozen=True):
+    name: str
+    amount: int | None = None
+    total_bet_multiplier: int | None = None
+    weight: int = 1
+    color: str = "#ffffff"
+
+    @field_validator("weight")
+    @classmethod
+    def positive_weight(cls, v: int) -> int:
+        if v <= 0:
+            raise ValueError("jackpot tier weight must be positive")
+        return v
+
+    @field_validator("amount", "total_bet_multiplier")
+    @classmethod
+    def positive_optional_values(cls, v: int | None) -> int | None:
+        if v is not None and v <= 0:
+            raise ValueError("jackpot tier amount and multiplier must be positive")
+        return v
+
+    def model_post_init(self, __context: object) -> None:
+        if self.amount is None and self.total_bet_multiplier is None:
+            raise ValueError("jackpot tier must define either a fixed amount or a total-bet multiplier")
+        if self.amount is not None and self.total_bet_multiplier is not None:
+            raise ValueError("jackpot tier cannot define both a fixed amount and a total-bet multiplier")
+
+    def resolve_amount(self, *, total_bet: int) -> int:
+        if self.amount is not None:
+            return self.amount
+        assert self.total_bet_multiplier is not None
+        if total_bet <= 0:
+            raise ValueError("total bet must be positive when resolving a multiplier jackpot tier")
+        return total_bet * self.total_bet_multiplier
+
+
+class HoldAndSpinRule(BaseModel, frozen=True):
+    trigger_symbol: SymbolId
+    trigger_count: int = 5
+    respins: int = 3
+    respin_hit_rate: float = 0.1
+    jackpot_tiers: tuple[JackpotTier, ...]
+
+    @field_validator("trigger_count", "respins")
+    @classmethod
+    def positive_counts(cls, v: int) -> int:
+        if v <= 0:
+            raise ValueError("trigger count and respins must be positive")
+        return v
+
+    @field_validator("respin_hit_rate")
+    @classmethod
+    def valid_respin_hit_rate(cls, v: float) -> float:
+        if not 0 <= v <= 1:
+            raise ValueError("respin hit rate must be between 0 and 1")
+        return v
+
+    @field_validator("jackpot_tiers")
+    @classmethod
+    def has_tiers(cls, v: tuple[JackpotTier, ...]) -> tuple[JackpotTier, ...]:
+        if not v:
+            raise ValueError("hold-and-spin rule must define at least one jackpot tier")
+        return v
+
+
 class Payline(BaseModel, frozen=True):
     index: int
     positions: tuple[GridPosition, ...]
@@ -68,6 +177,7 @@ class SlotMachineConfig(BaseModel, frozen=True):
     bet_presets: tuple[int, ...]
     big_win_threshold: int = 24
     theme: SlotMachineTheme = Field(default_factory=SlotMachineTheme)
+    features: SlotMachineFeatures = Field(default_factory=SlotMachineFeatures)
 
     @field_validator("symbols")
     @classmethod

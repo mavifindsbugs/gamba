@@ -3,6 +3,7 @@ from __future__ import annotations
 import contextlib
 from typing import Protocol
 
+from rich.console import RenderableType
 from textual.widgets import Static
 
 
@@ -17,19 +18,31 @@ class WinOverlay(Static):
         super().__init__("", id="win-overlay", classes="hidden")
         self._timer: _Stoppable | None = None
 
-    def show(self, message: str, *, big: bool = False) -> None:
+    def show(
+        self,
+        message: RenderableType,
+        *,
+        big: bool = False,
+        blink: bool = True,
+    ) -> None:
         self._cancel_timer()
         self.update(message)
         self.remove_class("hidden", "win-flash", "big-win", "blink-on")
 
         if big:
             self.add_class("big-win")
-            self._start_blink(
-                ticks=14, interval=0.14, extra_classes=["big-win-frame", "big-win-title"]
-            )
+            if blink:
+                self._start_blink(
+                    ticks=14, interval=0.14, extra_classes=["big-win-frame", "big-win-title"]
+                )
+            else:
+                self._start_hide_timer(ticks=14, interval=0.14, extra_classes=["big-win-frame", "big-win-title"])
         else:
             self.add_class("win-flash")
-            self._start_blink(ticks=8, interval=0.18)
+            if blink:
+                self._start_blink(ticks=8, interval=0.18)
+            else:
+                self._start_hide_timer(ticks=12, interval=0.18)
 
     def _start_blink(
         self,
@@ -47,6 +60,22 @@ class WinOverlay(Static):
                 self._dismiss(extra_classes or [])
 
         self._timer = self.set_interval(interval, blink)
+
+    def _start_hide_timer(
+        self,
+        ticks: int,
+        interval: float,
+        extra_classes: list[str] | None = None,
+    ) -> None:
+        count = 0
+
+        def hide() -> None:
+            nonlocal count
+            count += 1
+            if count >= ticks:
+                self._dismiss(extra_classes or [])
+
+        self._timer = self.set_interval(interval, hide)
 
     def _dismiss(self, extra_classes: list[str]) -> None:
         self._cancel_timer()
