@@ -9,3 +9,8 @@ class SymbolId(StrEnum):
     LEMON = "lemon"
     GEM = "gem"
     CROWN = "crown"
+    CLOVER = "clover"
+    COIN = "coin"
+    RAINBOW = "rainbow"
+    SHAMROCK = "shamrock"
+    HAT = "hat"

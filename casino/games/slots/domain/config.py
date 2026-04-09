@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from pydantic import BaseModel, field_validator
+from pydantic import BaseModel, Field, field_validator
 
 from casino.games.slots.domain.symbols import SymbolId
 
@@ -36,6 +36,28 @@ class Payline(BaseModel, frozen=True):
     positions: tuple[GridPosition, ...]
 
 
+class SlotMachineTheme(BaseModel, frozen=True):
+    screen_background: str = "#120b07"
+    screen_foreground: str = "#eadfca"
+    header_background: str = "#22140d"
+    header_border: str = "#6c4a1f"
+    title_color: str = "#f6ce77"
+    title_glow_color: str = "#ff9345"
+    wallet_color: str = "#ffd373"
+    frame_border: str = "#d6a24f"
+    frame_background: str = "#140f0a"
+    frame_spinning_border: str = "#ff7f45"
+    frame_spinning_background: str = "#2a130a"
+    reel_border: str = "#b7823a"
+    reel_background: str = "#060b17"
+    bet_label_color: str = "#ffd373"
+    line_label_color: str = "#d7b484"
+    status_color: str = "#f4e6c8"
+    win_overlay_border: str = "#ff9345"
+    win_overlay_background: str = "#3c130f"
+    win_overlay_color: str = "#ffd373"
+
+
 class SlotMachineConfig(BaseModel, frozen=True):
     name: str
     rows: int
@@ -45,6 +67,7 @@ class SlotMachineConfig(BaseModel, frozen=True):
     line_presets: tuple[int, ...]
     bet_presets: tuple[int, ...]
     big_win_threshold: int = 24
+    theme: SlotMachineTheme = Field(default_factory=SlotMachineTheme)
 
     @field_validator("symbols")
     @classmethod

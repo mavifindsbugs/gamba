@@ -220,15 +220,11 @@ class SlotMachineScreen(GameScreen):
             self.fallback_icons = not self.fallback_icons
 
     def _show_idle_symbols(self) -> None:
-        idle: list[tuple[SymbolId, ...]] = [
-            (SymbolId.BELL, SymbolId.CHERRY, SymbolId.LEMON, SymbolId.GEM),
-            (SymbolId.CHERRY, SymbolId.GEM, SymbolId.BELL, SymbolId.LEMON),
-            (SymbolId.LEMON, SymbolId.BELL, SymbolId.CROWN, SymbolId.CHERRY),
-            (SymbolId.GEM, SymbolId.LEMON, SymbolId.CHERRY, SymbolId.BELL),
-            (SymbolId.CROWN, SymbolId.BELL, SymbolId.GEM, SymbolId.LEMON),
-        ]
+        ids = self._config.symbol_ids
+        n = len(ids)
         for idx in range(self._config.cols):
-            self._set_reel_symbols(idx, idle[idx])
+            col_symbols = tuple(ids[(idx + row) % n] for row in range(self._config.rows))
+            self._set_reel_symbols(idx, col_symbols)
 
     def _apply_win_highlights(self, result: SpinResult) -> None:
         classes_by_col: dict[int, set[str]] = {c: set() for c in range(self._config.cols)}

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 
+from rich.cells import set_cell_size
 from rich.text import Text
 from textual.reactive import reactive
 from textual.widgets import Static
@@ -64,6 +65,7 @@ class ReelWidget(Static):
     def _render_symbols(self) -> None:
         render = Text()
         for idx, symbol in enumerate(self.symbols):
+            symbol_pair = set_cell_size(f"{symbol} {symbol}", 5)
             base_style = SYMBOL_STYLES.get(symbol, "bold #f9d27d on #24150d")
             border_style = "bold #d6a24f on #060b17"
             state, left_marker, right_marker = (
@@ -80,20 +82,20 @@ class ReelWidget(Static):
                 marker_style = "bold #ffe588 on #5a2b15"
                 border_style = "bold #ffd373 on #271308"
             else:
-                style = f"{base_style} blink" if self.flash_phase else base_style
+                style = base_style.replace("on #24150d", "on #1a0f09") if self.flash_phase else base_style
                 marker_style = border_style
 
             render.append("╔═══════╗", style=border_style)
             render.append("\n")
             render.append("║", style=border_style)
             render.append(left_marker, style=marker_style)
-            render.append(f"{symbol} {symbol}", style=style)
+            render.append(symbol_pair, style=style)
             render.append(right_marker, style=marker_style)
             render.append("║", style=border_style)
             render.append("\n")
             render.append("║", style=border_style)
             render.append(left_marker, style=marker_style)
-            render.append(f"{symbol} {symbol}", style=style)
+            render.append(symbol_pair, style=style)
             render.append(right_marker, style=marker_style)
             render.append("║", style=border_style)
             render.append("\n")

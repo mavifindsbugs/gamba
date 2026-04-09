@@ -58,6 +58,53 @@ def _build_paylines(rows: int, cols: int) -> tuple[Payline, ...]:
         for index, path in enumerate(all_paths)
     )
 
+SHAMROCK_SPINS = SlotMachineConfig(
+    name="Clover Sink",
+    rows=4,
+    cols=5,
+    symbols=(
+        WeightedSymbol(
+            symbol=SymbolId.CLOVER,
+            weight=38,
+            payouts=(3, 10, 45),
+            display_glyph="🍀",
+            fallback_glyph="V",
+        ),
+        WeightedSymbol(
+            symbol=SymbolId.COIN,
+            weight=27,
+            payouts=(5, 18, 80),
+            display_glyph="💰",
+            fallback_glyph="O",
+        ),
+        WeightedSymbol(
+            symbol=SymbolId.RAINBOW,
+            weight=20,
+            payouts=(8, 30, 120),
+            display_glyph="🌈",
+            fallback_glyph="R",
+        ),
+        WeightedSymbol(
+            symbol=SymbolId.SHAMROCK,
+            weight=10,
+            payouts=(15, 70, 280),
+            display_glyph="⭐",
+            fallback_glyph="S",
+        ),
+        WeightedSymbol(
+            symbol=SymbolId.HAT,
+            weight=5,
+            payouts=(35, 200, 800),
+            display_glyph="🎩",
+            fallback_glyph="H",
+        ),
+    ),
+    paylines=_build_paylines(rows=4, cols=5),
+    line_presets=(1, 5, 10, 25, 50),
+    bet_presets=(1, 2, 5, 10, 25, 50, 100),
+    big_win_threshold=75,
+)
+
 NEON_CLASSIC = SlotMachineConfig(
     name="Book of Bra",
     rows=4,
