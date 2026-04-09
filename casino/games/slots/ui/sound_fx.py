@@ -36,6 +36,18 @@ def _build_clip(parts: list[array[int]]) -> bytes:
     return clip.tobytes()
 
 
+def _mix(parts: list[array[int]]) -> array[int]:
+    if not parts:
+        return array("h")
+
+    mixed = array("h", [0] * max(len(part) for part in parts))
+    for idx in range(len(mixed)):
+        sample = sum(part[idx] for part in parts if idx < len(part))
+        mixed[idx] = max(-32767, min(32767, sample))
+
+    return mixed
+
+
 class SlotSoundFx:
     SAMPLE_RATE = 22_050
 
@@ -151,18 +163,59 @@ class SlotSoundFx:
             "reel_spin_b": _build_clip([_tone(360.0, 0.035, sr, 0.08, 7.5)]),
             "win": _build_clip(
                 [
-                    _tone(660.0, 0.08, sr, 0.22, 2.8),
-                    _silence(0.02, sr),
-                    _tone(830.0, 0.10, sr, 0.22, 2.6),
+                    _mix(
+                        [
+                            _tone(659.25, 0.08, sr, 0.16, 2.9),
+                            _tone(987.77, 0.08, sr, 0.08, 3.2),
+                        ]
+                    ),
+                    _silence(0.015, sr),
+                    _mix(
+                        [
+                            _tone(830.61, 0.10, sr, 0.18, 2.6),
+                            _tone(1244.51, 0.10, sr, 0.09, 2.8),
+                        ]
+                    ),
+                    _silence(0.015, sr),
+                    _mix(
+                        [
+                            _tone(987.77, 0.16, sr, 0.22, 2.2),
+                            _tone(1479.98, 0.16, sr, 0.10, 2.4),
+                        ]
+                    ),
                 ]
             ),
             "win_big": _build_clip(
                 [
-                    _tone(523.25, 0.08, sr, 0.24, 2.2),
+                    _mix(
+                        [
+                            _tone(261.63, 0.10, sr, 0.12, 2.5),
+                            _tone(523.25, 0.10, sr, 0.18, 2.2),
+                        ]
+                    ),
                     _silence(0.02, sr),
-                    _tone(659.25, 0.08, sr, 0.24, 2.1),
+                    _mix(
+                        [
+                            _tone(329.63, 0.10, sr, 0.12, 2.4),
+                            _tone(659.25, 0.10, sr, 0.18, 2.1),
+                        ]
+                    ),
                     _silence(0.02, sr),
-                    _tone(783.99, 0.14, sr, 0.28, 2.0),
+                    _mix(
+                        [
+                            _tone(392.0, 0.12, sr, 0.12, 2.3),
+                            _tone(783.99, 0.12, sr, 0.20, 2.0),
+                            _tone(1174.66, 0.12, sr, 0.08, 2.3),
+                        ]
+                    ),
+                    _silence(0.02, sr),
+                    _mix(
+                        [
+                            _tone(523.25, 0.22, sr, 0.14, 1.9),
+                            _tone(783.99, 0.22, sr, 0.22, 1.8),
+                            _tone(1046.5, 0.22, sr, 0.10, 2.0),
+                        ]
+                    ),
                 ]
             ),
         }

@@ -1,7 +1,62 @@
 from __future__ import annotations
 
+from itertools import product
+
 from casino.games.slots.domain.config import Payline, SlotMachineConfig, WeightedSymbol
 from casino.games.slots.domain.symbols import SymbolId
+
+
+_BASE_ROW_PATHS: tuple[tuple[int, ...], ...] = (
+    (0, 0, 0, 0, 0),
+    (1, 1, 1, 1, 1),
+    (2, 2, 2, 2, 2),
+    (3, 3, 3, 3, 3),
+    (0, 1, 2, 1, 0),
+    (3, 2, 1, 2, 3),
+    (1, 0, 1, 2, 1),
+    (2, 3, 2, 1, 2),
+    (3, 2, 1, 0, 1),
+    (0, 1, 2, 3, 2),
+    (0, 0, 1, 0, 0),
+    (3, 3, 2, 3, 3),
+    (1, 1, 0, 1, 1),
+    (2, 2, 3, 2, 2),
+    (0, 1, 1, 1, 0),
+    (3, 2, 2, 2, 3),
+    (1, 2, 2, 2, 1),
+    (2, 1, 1, 1, 2),
+    (0, 1, 0, 1, 0),
+    (3, 2, 3, 2, 3),
+    (1, 2, 1, 2, 1),
+    (2, 1, 2, 1, 2),
+    (0, 0, 0, 1, 2),
+    (3, 3, 3, 2, 1),
+    (1, 0, 0, 0, 1),
+)
+
+
+def _build_paylines(rows: int, cols: int) -> tuple[Payline, ...]:
+    known = set(_BASE_ROW_PATHS)
+    candidates = [
+        path
+        for path in product(range(rows), repeat=cols)
+        if all(abs(path[i] - path[i - 1]) <= 1 for i in range(1, cols))
+    ]
+    candidates.sort(key=lambda path: (sum(abs(path[i] - path[i - 1]) for i in range(1, cols)), path))
+
+    all_paths = list(_BASE_ROW_PATHS)
+    for path in candidates:
+        if path in known:
+            continue
+        all_paths.append(path)
+        known.add(path)
+        if len(all_paths) == 50:
+            break
+
+    return tuple(
+        Payline(index=index, positions=tuple((row, col) for col, row in enumerate(path)))
+        for index, path in enumerate(all_paths)
+    )
 
 NEON_CLASSIC = SlotMachineConfig(
     name="Book of Bra",
@@ -11,49 +66,41 @@ NEON_CLASSIC = SlotMachineConfig(
         WeightedSymbol(
             symbol=SymbolId.BELL,
             weight=34,
-            payout_multiplier=2,
+            payouts=(3, 10, 50),
             display_glyph="🔔",
             fallback_glyph="B",
         ),
         WeightedSymbol(
             symbol=SymbolId.CHERRY,
             weight=28,
-            payout_multiplier=3,
+            payouts=(5, 20, 90),
             display_glyph="🍒",
             fallback_glyph="C",
         ),
         WeightedSymbol(
             symbol=SymbolId.LEMON,
             weight=22,
-            payout_multiplier=4,
+            payouts=(8, 32, 130),
             display_glyph="🍋",
             fallback_glyph="L",
         ),
         WeightedSymbol(
             symbol=SymbolId.GEM,
             weight=11,
-            payout_multiplier=8,
+            payouts=(16, 80, 320),
             display_glyph="💎",
             fallback_glyph="G",
         ),
         WeightedSymbol(
             symbol=SymbolId.CROWN,
             weight=5,
-            payout_multiplier=16,
+            payouts=(40, 240, 1000),
             display_glyph="👑",
             fallback_glyph="K",
         ),
     ),
-    paylines=(
-        Payline(index=0, positions=((0, 0), (0, 1), (0, 2), (0, 3), (0, 4))),
-        Payline(index=1, positions=((1, 0), (1, 1), (1, 2), (1, 3), (1, 4))),
-        Payline(index=2, positions=((2, 0), (2, 1), (2, 2), (2, 3), (2, 4))),
-        Payline(index=3, positions=((3, 0), (3, 1), (3, 2), (3, 3), (3, 4))),
-        Payline(index=4, positions=((0, 0), (1, 1), (2, 2), (1, 3), (0, 4))),
-        Payline(index=5, positions=((3, 0), (2, 1), (1, 2), (2, 3), (3, 4))),
-        Payline(index=6, positions=((1, 0), (0, 1), (1, 2), (2, 3), (1, 4))),
-        Payline(index=7, positions=((2, 0), (3, 1), (2, 2), (1, 3), (2, 4))),
-        Payline(index=8, positions=((3, 0), (2, 1), (1, 2), (0, 3), (1, 4))),
-        Payline(index=9, positions=((0, 0), (1, 1), (2, 2), (3, 3), (2, 4))),
-    ),
+    paylines=_build_paylines(rows=4, cols=5),
+    line_presets=(1, 5, 10, 20, 25, 50),
+    bet_presets=(1, 2, 5, 10, 20, 25, 50, 100),
+    big_win_threshold=100,
 )

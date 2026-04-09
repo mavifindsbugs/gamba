@@ -34,6 +34,9 @@ WIN_CSS_CLASS: Mapping[SymbolId, str] = {
 
 class ReelWidget(Static):
     symbols: reactive[tuple[str, ...]] = reactive(("?", "?", "?", "?"))
+    line_overlays: reactive[tuple[tuple[str, str, str], ...]] = reactive(
+        (("none", " ", " "), ("none", " ", " "), ("none", " ", " "), ("none", " ", " "))
+    )
     flash_phase: reactive[bool] = reactive(False)
 
     def __init__(self, reel_index: int) -> None:
@@ -47,26 +50,55 @@ class ReelWidget(Static):
         self.flash_phase = not self.flash_phase
 
     def watch_flash_phase(self, flash_phase: bool) -> None:
-        self.watch_symbols(self.symbols)
+        self._render_symbols()
 
     def watch_symbols(self, symbols: tuple[str, ...]) -> None:
+        self._render_symbols()
+
+    def watch_line_overlays(self, line_overlays: tuple[tuple[str, str, str], ...]) -> None:
+        self._render_symbols()
+
+    def set_line_overlays(self, line_overlays: tuple[tuple[str, str, str], ...]) -> None:
+        self.line_overlays = line_overlays
+
+    def _render_symbols(self) -> None:
         render = Text()
-        for idx, symbol in enumerate(symbols):
+        for idx, symbol in enumerate(self.symbols):
             base_style = SYMBOL_STYLES.get(symbol, "bold #f9d27d on #24150d")
-            style = f"{base_style} blink" if self.flash_phase else base_style
             border_style = "bold #d6a24f on #060b17"
+            state, left_marker, right_marker = (
+                self.line_overlays[idx]
+                if idx < len(self.line_overlays)
+                else ("none", " ", " ")
+            )
+
+            if state == "line":
+                style = f"{base_style} on #2d2417"
+                marker_style = "bold #c7a170 on #2d2417"
+            elif state == "win":
+                style = f"{base_style} on #5a2b15"
+                marker_style = "bold #ffe588 on #5a2b15"
+                border_style = "bold #ffd373 on #271308"
+            else:
+                style = f"{base_style} blink" if self.flash_phase else base_style
+                marker_style = border_style
+
             render.append("╔═══════╗", style=border_style)
             render.append("\n")
             render.append("║", style=border_style)
-            render.append(f" {symbol} {symbol} ", style=style)
+            render.append(left_marker, style=marker_style)
+            render.append(f"{symbol} {symbol}", style=style)
+            render.append(right_marker, style=marker_style)
             render.append("║", style=border_style)
             render.append("\n")
             render.append("║", style=border_style)
-            render.append(f" {symbol} {symbol} ", style=style)
+            render.append(left_marker, style=marker_style)
+            render.append(f"{symbol} {symbol}", style=style)
+            render.append(right_marker, style=marker_style)
             render.append("║", style=border_style)
             render.append("\n")
             render.append("╚═══════╝", style=border_style)
-            if idx < len(symbols) - 1:
+            if idx < len(self.symbols) - 1:
                 render.append("\n")
         self.update(render)
 

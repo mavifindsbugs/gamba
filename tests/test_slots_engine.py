@@ -36,9 +36,54 @@ class TestSlotEngine:
             (SymbolId.LEMON, SymbolId.CHERRY, SymbolId.BELL, SymbolId.CHERRY, SymbolId.LEMON),
         )
         wins = engine._evaluate_paylines(grid)
+        gem_five = [
+            win for win in wins
+            if win.symbol == SymbolId.GEM and win.match_count == 5
+        ]
+        assert gem_five
+        assert gem_five[0].multiplier == NEON_CLASSIC.symbol_by_id(SymbolId.GEM).payout_for_count(5)
+
+    def test_three_of_kind_pays_on_active_line(self) -> None:
+        engine = make_engine()
+        grid = (
+            (SymbolId.BELL, SymbolId.BELL, SymbolId.BELL, SymbolId.GEM, SymbolId.CROWN),
+            (SymbolId.CHERRY, SymbolId.LEMON, SymbolId.GEM, SymbolId.CROWN, SymbolId.BELL),
+            (SymbolId.LEMON, SymbolId.GEM, SymbolId.CROWN, SymbolId.BELL, SymbolId.CHERRY),
+            (SymbolId.GEM, SymbolId.CROWN, SymbolId.BELL, SymbolId.CHERRY, SymbolId.LEMON),
+        )
+        wins = engine._evaluate_paylines(grid, active_line_count=1)
         assert len(wins) == 1
-        assert wins[0].symbol == SymbolId.GEM
-        assert wins[0].multiplier == NEON_CLASSIC.symbol_by_id(SymbolId.GEM).payout_multiplier
+        assert wins[0].symbol == SymbolId.BELL
+        assert wins[0].match_count == 3
+        assert wins[0].multiplier == NEON_CLASSIC.symbol_by_id(SymbolId.BELL).payout_for_count(3)
+
+    def test_four_of_kind_pays_on_active_line(self) -> None:
+        engine = make_engine()
+        grid = (
+            (SymbolId.CHERRY, SymbolId.CHERRY, SymbolId.CHERRY, SymbolId.CHERRY, SymbolId.BELL),
+            (SymbolId.BELL, SymbolId.LEMON, SymbolId.GEM, SymbolId.CROWN, SymbolId.BELL),
+            (SymbolId.LEMON, SymbolId.GEM, SymbolId.CROWN, SymbolId.BELL, SymbolId.CHERRY),
+            (SymbolId.GEM, SymbolId.CROWN, SymbolId.BELL, SymbolId.CHERRY, SymbolId.LEMON),
+        )
+        wins = engine._evaluate_paylines(grid, active_line_count=1)
+        assert len(wins) == 1
+        assert wins[0].symbol == SymbolId.CHERRY
+        assert wins[0].match_count == 4
+        assert wins[0].multiplier == NEON_CLASSIC.symbol_by_id(SymbolId.CHERRY).payout_for_count(4)
+
+    def test_five_of_kind_uses_five_symbol_payout(self) -> None:
+        engine = make_engine()
+        grid = (
+            (SymbolId.CROWN, SymbolId.CROWN, SymbolId.CROWN, SymbolId.CROWN, SymbolId.CROWN),
+            (SymbolId.BELL, SymbolId.LEMON, SymbolId.GEM, SymbolId.CHERRY, SymbolId.BELL),
+            (SymbolId.LEMON, SymbolId.GEM, SymbolId.CHERRY, SymbolId.BELL, SymbolId.LEMON),
+            (SymbolId.GEM, SymbolId.CHERRY, SymbolId.BELL, SymbolId.LEMON, SymbolId.GEM),
+        )
+        wins = engine._evaluate_paylines(grid, active_line_count=1)
+        assert len(wins) == 1
+        assert wins[0].symbol == SymbolId.CROWN
+        assert wins[0].match_count == 5
+        assert wins[0].multiplier == NEON_CLASSIC.symbol_by_id(SymbolId.CROWN).payout_for_count(5)
 
     def test_spin_result_multiplier_non_negative(self) -> None:
         result = make_engine(seed=33).spin()
@@ -98,12 +143,14 @@ class TestSlotSession:
 
     def test_spin_debits_bet(self) -> None:
         session = self._session(balance=1000, bet=50)
+        session.set_active_lines(5)
         initial = session.wallet.balance
         outcome = session.spin()
+        spin_cost = session.bet * session.active_lines
         if outcome.payout == 0:
-            assert outcome.wallet_after.balance == initial - 50
+            assert outcome.wallet_after.balance == initial - spin_cost
         else:
-            assert outcome.wallet_after.balance == initial - 50 + outcome.payout
+            assert outcome.wallet_after.balance == initial - spin_cost + outcome.payout
 
     def test_spin_raises_when_insufficient(self) -> None:
         session = self._session(balance=10, bet=50)
@@ -116,6 +163,38 @@ class TestSlotSession:
         assert session.bet == NEON_CLASSIC.min_bet
         session.adjust_bet(9999)
         assert session.bet == NEON_CLASSIC.max_bet
+
+    def test_line_presets_include_50(self) -> None:
+        session = self._session()
+        assert 50 in session.line_presets
+
+    def test_line_presets_include_single_line_mode(self) -> None:
+        session = self._session()
+        assert 1 in session.line_presets
+
+    def test_bet_presets_match_expected_values(self) -> None:
+        assert NEON_CLASSIC.bet_presets == (1, 2, 5, 10, 20, 25, 50, 100)
+
+    def test_adjust_bet_preset_moves_between_presets(self) -> None:
+        session = self._session(bet=5)
+        session.adjust_bet_preset(1)
+        assert session.bet == 10
+        session.adjust_bet_preset(-1)
+        assert session.bet == 5
+
+    def test_set_bet_snaps_to_nearest_preset(self) -> None:
+        session = self._session(bet=1)
+        session.set_bet(23)
+        assert session.bet == 25
+
+    def test_session_defaults_to_lowest_line_preset(self) -> None:
+        session = self._session()
+        assert session.active_lines == session.line_presets[0]
+
+    def test_total_bet_is_per_line_times_active_lines(self) -> None:
+        session = self._session(bet=25)
+        session.set_active_lines(10)
+        assert session.total_bet == 250
 
     @given(seed=st.integers(0, 5000))
     @settings(max_examples=100)

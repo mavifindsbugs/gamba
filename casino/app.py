@@ -12,7 +12,7 @@ from casino.games.slots.ui.screen import SlotMachineScreen
 
 class LobbyScreen(Screen):
     BINDINGS = [
-        ("q", "quit", "Quit"),
+        ("q", "app.exit", "Quit"),
     ]
 
     def compose(self) -> ComposeResult:

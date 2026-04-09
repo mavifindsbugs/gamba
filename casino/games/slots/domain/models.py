@@ -10,6 +10,7 @@ Grid = tuple[tuple[SymbolId, ...], ...]
 class WinLine(BaseModel, frozen=True):
     symbol: SymbolId
     payline_index: int
+    match_count: int
     multiplier: int
 
 
