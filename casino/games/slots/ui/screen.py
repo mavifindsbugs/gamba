@@ -44,6 +44,10 @@ class SlotMachineScreen(GameScreen):
         self._sound_fx = SlotSoundFx()
         self._fx_random = Random()
         self._reels = [ReelWidget(i) for i in range(config.cols)]
+        self._reel_symbol_rows: list[tuple[SymbolId, ...]] = [
+            tuple(config.symbol_ids[0] for _ in range(config.rows))
+            for _ in range(config.cols)
+        ]
 
     def compose(self) -> ComposeResult:
         yield from super().compose()
@@ -91,7 +95,7 @@ class SlotMachineScreen(GameScreen):
         if not self.is_mounted:
             return
         self._set_status(f"Fallback font {'ON' if use_fallback else 'OFF'}")
-        self._show_idle_symbols()
+        self._render_all_reels()
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         actions = {
@@ -138,7 +142,7 @@ class SlotMachineScreen(GameScreen):
             self.spinning = False
 
     async def _animate_all_reels(self, result: SpinResult) -> None:
-        final_columns = self._result_to_columns(result)
+        final_columns = self._result_to_symbol_columns(result)
         await asyncio.gather(*(
             self._animate_reel(index, final_columns[index], 20 + index * 7)
             for index in range(self._config.cols)
@@ -147,23 +151,27 @@ class SlotMachineScreen(GameScreen):
     async def _animate_reel(
         self,
         reel_index: int,
-        final_symbols: tuple[str, ...],
+        final_symbols: tuple[SymbolId, ...],
         ticks: int,
     ) -> None:
-        reel = self._reels[reel_index]
-        all_glyphs = self._all_glyphs()
+        # Feed one symbol per tick into the reel window so symbols visibly move each step.
+        ticks = max(ticks, self._config.rows)
+        incoming_symbols = [
+            self._pick_weighted_symbol()
+            for _ in range(ticks - self._config.rows)
+        ] + list(reversed(final_symbols))
 
-        for step in range(ticks):
-            reel.symbols = tuple(
-                self._fx_random.choice(all_glyphs) for _ in range(self._config.rows)
-            )
+        current_window = list(self._reel_symbol_rows[reel_index])
+
+        for step, incoming in enumerate(incoming_symbols):
+            current_window = [incoming] + current_window[:-1]
+            self._set_reel_symbols(reel_index, tuple(current_window))
             if step % 3 == 0:
                 self._sound_fx.reel_spin(reel_index)
             phase = step / max(1, ticks - 1)
             await asyncio.sleep(0.06 + (phase**2.5) * 0.26)
 
-        reel.symbols = final_symbols
-        reel.bump()
+        self._reels[reel_index].bump()
         self._sound_fx.reel_stop(reel_index)
 
     def action_bet_up(self) -> None:
@@ -181,15 +189,15 @@ class SlotMachineScreen(GameScreen):
             self.fallback_icons = not self.fallback_icons
 
     def _show_idle_symbols(self) -> None:
-        idle: list[tuple[str, ...]] = [
-            ("bell", "cherry", "lemon", "gem"),
-            ("cherry", "gem", "bell", "lemon"),
-            ("lemon", "bell", "crown", "cherry"),
-            ("gem", "lemon", "cherry", "bell"),
-            ("crown", "bell", "gem", "lemon"),
+        idle: list[tuple[SymbolId, ...]] = [
+            (SymbolId.BELL, SymbolId.CHERRY, SymbolId.LEMON, SymbolId.GEM),
+            (SymbolId.CHERRY, SymbolId.GEM, SymbolId.BELL, SymbolId.LEMON),
+            (SymbolId.LEMON, SymbolId.BELL, SymbolId.CROWN, SymbolId.CHERRY),
+            (SymbolId.GEM, SymbolId.LEMON, SymbolId.CHERRY, SymbolId.BELL),
+            (SymbolId.CROWN, SymbolId.BELL, SymbolId.GEM, SymbolId.LEMON),
         ]
-        for idx, reel in enumerate(self._reels):
-            reel.symbols = tuple(self._glyph(SymbolId(s)) for s in idle[idx])
+        for idx in range(self._config.cols):
+            self._set_reel_symbols(idx, idle[idx])
 
     def _apply_win_highlights(self, result: SpinResult) -> None:
         classes_by_col: dict[int, set[str]] = {c: set() for c in range(self._config.cols)}
@@ -204,21 +212,30 @@ class SlotMachineScreen(GameScreen):
         for col, reel in enumerate(self._reels):
             reel.apply_win_classes(classes_by_col[col])
 
-    def _result_to_columns(self, result: SpinResult) -> list[tuple[str, ...]]:
+    def _result_to_symbol_columns(self, result: SpinResult) -> list[tuple[SymbolId, ...]]:
         return [
-            tuple(self._glyph(result.grid[row][col]) for row in range(self._config.rows))
+            tuple(result.grid[row][col] for row in range(self._config.rows))
             for col in range(self._config.cols)
         ]
+
+    def _set_reel_symbols(self, reel_index: int, symbols: tuple[SymbolId, ...]) -> None:
+        self._reel_symbol_rows[reel_index] = symbols
+        self._reels[reel_index].symbols = tuple(self._glyph(symbol) for symbol in symbols)
+
+    def _render_all_reels(self) -> None:
+        for reel_index, symbols in enumerate(self._reel_symbol_rows):
+            self._reels[reel_index].symbols = tuple(self._glyph(symbol) for symbol in symbols)
+
+    def _pick_weighted_symbol(self) -> SymbolId:
+        return self._fx_random.choices(
+            self._config.symbol_ids,
+            weights=self._config.weights,
+            k=1,
+        )[0]
 
     def _glyph(self, symbol: SymbolId) -> str:
         ws = self._config.symbol_by_id(symbol)
         return ws.fallback_glyph if self.fallback_icons else ws.display_glyph
-
-    def _all_glyphs(self) -> list[str]:
-        return [
-            ws.fallback_glyph if self.fallback_icons else ws.display_glyph
-            for ws in self._config.symbols
-        ]
 
     def _set_status(self, message: str) -> None:
         self.query_one("#status-line", Label).update(message)
