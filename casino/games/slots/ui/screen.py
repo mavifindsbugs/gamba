@@ -649,6 +649,9 @@ class SlotMachineScreen(GameScreen):
             else f"No win. {cost_text}."
         )
         extras: list[str] = []
+        expanding_symbol = self._active_expanding_symbol(outcome.result)
+        if expanding_symbol is not None:
+            extras.append(f"expanding {self._glyph(expanding_symbol)}")
         if outcome.free_spins_awarded > 0:
             extras.append(f"+{outcome.free_spins_awarded} free spins")
         if outcome.free_spins_remaining > 0:
@@ -656,6 +659,22 @@ class SlotMachineScreen(GameScreen):
         if not extras:
             return base
         return f"{base} ({', '.join(extras)})"
+
+    @staticmethod
+    def _active_expanding_symbol(result: SpinResult) -> SymbolId | None:
+        for key, state in result.feature_states.items():
+            if not key.startswith("free_spins:"):
+                continue
+            if state.get("effect_kind") != "expanding_symbol":
+                continue
+            symbol_value = state.get("expanding_symbol")
+            if not isinstance(symbol_value, str):
+                continue
+            try:
+                return SymbolId(symbol_value)
+            except ValueError:
+                continue
+        return None
 
     def _has_trigger_features(self) -> bool:
         features = self._config.features

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from casino.games.slots.domain.symbols import SymbolId
 
@@ -19,6 +19,7 @@ class SpinResult(BaseModel, frozen=True):
     wins: tuple[WinLine, ...]
     total_multiplier: int
     free_spins_awarded: int = 0
+    feature_states: dict[str, dict[str, str | int | bool]] = Field(default_factory=dict)
     bonus_triggered: bool = False
     bonus_payout: int = 0
     bonus_locked_symbols: int = 0

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from random import Random
 
-from casino.games.slots.domain.config import HoldAndSpinRule, JackpotTier, SlotMachineConfig
+from casino.games.slots.domain.config import FreeSpinRule, HoldAndSpinRule, JackpotTier, SlotMachineConfig
 from casino.games.slots.domain.models import BonusSymbolValue, Grid, SpinResult, WinLine
 from casino.games.slots.domain.symbols import SymbolId
 
@@ -12,11 +12,35 @@ class SlotEngine:
         self._config = config
         self._random = Random(seed)
 
-    def spin(self, active_line_count: int | None = None, total_bet: int = 1) -> SpinResult:
+    def spin(
+        self,
+        active_line_count: int | None = None,
+        total_bet: int = 1,
+        free_spin_feature_state: dict[str, str | int | bool] | None = None,
+    ) -> SpinResult:
         grid = self._roll_grid()
-        wins = self._evaluate_paylines(grid, active_line_count)
+        grid, pre_feature_states = self._apply_trigger_symbol_reel_expansion(grid)
+        free_spins_awarded, triggered_feature_states = self._evaluate_free_spins(grid)
+
+        feature_states = dict(pre_feature_states)
+        for key, state in triggered_feature_states.items():
+            merged = dict(feature_states.get(key, {}))
+            merged.update(state)
+            feature_states[key] = merged
+        display_grid = grid
+        if free_spin_feature_state is not None:
+            display_grid, live_effect_state = self._apply_free_spin_round_effects(
+                grid,
+                free_spin_feature_state,
+            )
+            feature_key = free_spin_feature_state.get("feature_key")
+            if isinstance(feature_key, str):
+                merged_state = dict(free_spin_feature_state)
+                merged_state.update(live_effect_state)
+                feature_states[feature_key] = merged_state
+
+        wins = self._evaluate_paylines(display_grid, active_line_count)
         total_multiplier = sum(w.multiplier for w in wins)
-        free_spins_awarded = self._evaluate_free_spins(grid)
 
         (
             bonus_triggered,
@@ -28,10 +52,11 @@ class SlotEngine:
         ) = self._start_hold_and_spin(grid, total_bet=total_bet)
 
         return SpinResult(
-            grid=grid,
+            grid=display_grid,
             wins=wins,
             total_multiplier=total_multiplier,
             free_spins_awarded=free_spins_awarded,
+            feature_states=feature_states,
             bonus_triggered=bonus_triggered,
             bonus_payout=0,
             bonus_locked_symbols=len(bonus_values),
@@ -223,10 +248,17 @@ class SlotEngine:
                 return candidate not in rule.does_not_substitute
         return False
 
-    def _evaluate_free_spins(self, grid: Grid) -> int:
+    def _evaluate_free_spins(self, grid: Grid) -> tuple[int, dict[str, dict[str, str | int | bool]]]:
         total_awarded = 0
+        triggered_feature_states: dict[str, dict[str, str | int | bool]] = {}
         for rule in self._config.features.free_spin_rules:
-            if rule.anywhere:
+            if rule.count_distinct_reels:
+                count = sum(
+                    1
+                    for col in range(self._config.cols)
+                    if any(grid[row][col] == rule.trigger_symbol for row in range(self._config.rows))
+                )
+            elif rule.anywhere:
                 count = sum(
                     1
                     for row in grid
@@ -235,8 +267,140 @@ class SlotEngine:
                 )
             else:
                 count = sum(1 for row in grid if row[0] == rule.trigger_symbol)
-            total_awarded += rule.awarded_for_count(count)
-        return total_awarded
+
+            awarded = rule.awarded_for_count(count)
+            total_awarded += awarded
+            if awarded <= 0:
+                continue
+
+            feature_state: dict[str, str | int | bool] = {
+                "feature_key": self._free_spin_feature_key(rule),
+                "trigger_symbol": rule.trigger_symbol.value,
+                "trigger_count": count,
+                "free_spins_awarded": awarded,
+            }
+            if rule.max_total_spins is not None:
+                feature_state["max_total_spins"] = rule.max_total_spins
+            feature_state.update(self._resolve_free_spin_round_effects(rule))
+            triggered_feature_states[self._free_spin_feature_key(rule)] = feature_state
+
+        return total_awarded, triggered_feature_states
+
+    def _apply_trigger_symbol_reel_expansion(
+        self,
+        grid: Grid,
+    ) -> tuple[Grid, dict[str, dict[str, str | int | bool]]]:
+        mutable: list[list[SymbolId]] | None = None
+        feature_states: dict[str, dict[str, str | int | bool]] = {}
+
+        for rule in self._config.features.free_spin_rules:
+            if not rule.trigger_symbol_expands_reel:
+                continue
+
+            expanded_reels = [
+                col
+                for col in range(self._config.cols)
+                if any(grid[row][col] == rule.trigger_symbol for row in range(self._config.rows))
+            ]
+            if not expanded_reels:
+                continue
+
+            if mutable is None:
+                mutable = [list(row) for row in grid]
+
+            for col in expanded_reels:
+                for row in range(self._config.rows):
+                    mutable[row][col] = rule.trigger_symbol
+
+            feature_states[self._free_spin_feature_key(rule)] = {
+                "trigger_symbol": rule.trigger_symbol.value,
+                "trigger_symbol_expands_reel": True,
+                "trigger_symbol_expanded_reels": len(expanded_reels),
+            }
+
+        if mutable is None:
+            return grid, feature_states
+        return tuple(tuple(row) for row in mutable), feature_states
+
+    def _resolve_free_spin_round_effects(self, rule: FreeSpinRule) -> dict[str, str | int | bool]:
+        state: dict[str, str | int | bool] = {}
+        for effect in rule.round_effects:
+            if effect.kind != "expanding_symbol":
+                continue
+            symbol = self._pick_expanding_symbol(rule, effect.eligible_symbols, effect.excluded_symbols)
+            if symbol is None:
+                continue
+            state["effect_id"] = effect.id
+            state["effect_kind"] = effect.kind
+            state["expanding_symbol"] = symbol.value
+            break
+        return state
+
+    def _pick_expanding_symbol(
+        self,
+        rule: FreeSpinRule,
+        eligible_symbols: tuple[SymbolId, ...],
+        excluded_symbols: tuple[SymbolId, ...],
+    ) -> SymbolId | None:
+        excluded = set(excluded_symbols)
+        if not eligible_symbols:
+            candidates = [
+                symbol
+                for symbol in self._config.symbol_ids
+                if symbol not in excluded and symbol != rule.trigger_symbol
+            ]
+        else:
+            candidates = [
+                symbol
+                for symbol in eligible_symbols
+                if symbol in self._config.symbol_ids and symbol not in excluded and symbol != rule.trigger_symbol
+            ]
+
+        if not candidates:
+            return None
+
+        weights = [self._config.symbol_by_id(symbol).weight for symbol in candidates]
+        return self._random.choices(candidates, weights=weights, k=1)[0]
+
+    def _apply_free_spin_round_effects(
+        self,
+        grid: Grid,
+        feature_state: dict[str, str | int | bool],
+    ) -> tuple[Grid, dict[str, str | int | bool]]:
+        effect_kind = feature_state.get("effect_kind")
+        expanding_symbol_value = feature_state.get("expanding_symbol")
+        if effect_kind != "expanding_symbol" or not isinstance(expanding_symbol_value, str):
+            return grid, {}
+
+        try:
+            expanding_symbol = SymbolId(expanding_symbol_value)
+        except ValueError:
+            return grid, {}
+
+        expanded_reels = [
+            col
+            for col in range(self._config.cols)
+            if any(grid[row][col] == expanding_symbol for row in range(self._config.rows))
+        ]
+        if not expanded_reels:
+            return grid, {
+                "expanded_symbol": expanding_symbol.value,
+                "expanded_reels": 0,
+            }
+
+        mutable = [list(row) for row in grid]
+        for col in expanded_reels:
+            for row in range(self._config.rows):
+                mutable[row][col] = expanding_symbol
+
+        return tuple(tuple(row) for row in mutable), {
+            "expanded_symbol": expanding_symbol.value,
+            "expanded_reels": len(expanded_reels),
+        }
+
+    @staticmethod
+    def _free_spin_feature_key(rule: FreeSpinRule) -> str:
+        return f"free_spins:{rule.trigger_symbol.value}"
 
     def _start_hold_and_spin(
         self,

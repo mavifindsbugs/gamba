@@ -38,6 +38,7 @@ class SlotSession:
         self._line_presets = engine._config.line_presets
         self._active_lines = self._line_presets[0]
         self._free_spins_remaining = 0
+        self._free_spin_feature_state: dict[str, str | int | bool] | None = None
         self._bonus_round: _BonusRoundState | None = None
         self._force_next_free_spin_trigger = False
         self.set_bet(bet)
@@ -139,13 +140,21 @@ class SlotSession:
             result = self._spin_bonus_round()
         elif using_free_spin:
             self._free_spins_remaining -= 1
-            result = self._spin_result_with_guarantee_if_needed()
+            result = self._spin_result_with_guarantee_if_needed(
+                free_spin_feature_state=self._free_spin_feature_state,
+            )
         else:
             self._wallet = self._wallet.debit(self.total_bet)
             result = self._spin_result_with_guarantee_if_needed()
 
         self._sync_bonus_round_state(result)
+        self._sync_free_spin_feature_state(result, using_free_spin=using_free_spin)
         self._free_spins_remaining += result.free_spins_awarded
+        cap = self._free_spin_cap()
+        if cap is not None:
+            self._free_spins_remaining = min(self._free_spins_remaining, cap)
+        if self._free_spins_remaining <= 0:
+            self._free_spin_feature_state = None
         line_payout = self._bet * result.total_multiplier
         payout = line_payout + result.bonus_payout
 
@@ -166,8 +175,16 @@ class SlotSession:
     def sync_wallet(self, balance: int) -> None:
         self._wallet = Wallet(balance=balance)
 
-    def _spin_result_with_guarantee_if_needed(self) -> SpinResult:
-        result = self._engine.spin(active_line_count=self._active_lines, total_bet=self.total_bet)
+    def _spin_result_with_guarantee_if_needed(
+        self,
+        *,
+        free_spin_feature_state: dict[str, str | int | bool] | None = None,
+    ) -> SpinResult:
+        result = self._engine.spin(
+            active_line_count=self._active_lines,
+            total_bet=self.total_bet,
+            free_spin_feature_state=free_spin_feature_state,
+        )
         if not self._force_next_free_spin_trigger:
             return result
 
@@ -180,7 +197,11 @@ class SlotSession:
             return result
 
         for _ in range(400):
-            reroll = self._engine.spin(active_line_count=self._active_lines, total_bet=self.total_bet)
+            reroll = self._engine.spin(
+                active_line_count=self._active_lines,
+                total_bet=self.total_bet,
+                free_spin_feature_state=free_spin_feature_state,
+            )
             if reroll.free_spins_awarded > 0 or reroll.bonus_triggered:
                 return reroll
         return result
@@ -224,6 +245,34 @@ class SlotSession:
             respins_left=result.bonus_respins_left,
             respins_played=result.bonus_respins_played,
         )
+
+    def _sync_free_spin_feature_state(self, result: SpinResult, *, using_free_spin: bool) -> None:
+        if using_free_spin:
+            return
+
+        triggered = self._triggered_free_spin_feature_state(result)
+        if triggered is not None:
+            self._free_spin_feature_state = triggered
+
+    @staticmethod
+    def _triggered_free_spin_feature_state(result: SpinResult) -> dict[str, str | int | bool] | None:
+        for key, state in result.feature_states.items():
+            if not key.startswith("free_spins:"):
+                continue
+            if state.get("free_spins_awarded", 0) <= 0:
+                continue
+            snapshot = dict(state)
+            snapshot["feature_key"] = key
+            return snapshot
+        return None
+
+    def _free_spin_cap(self) -> int | None:
+        if self._free_spin_feature_state is None:
+            return None
+        cap = self._free_spin_feature_state.get("max_total_spins")
+        if isinstance(cap, int) and cap > 0:
+            return cap
+        return None
 
     def _has_trigger_features(self) -> bool:
         features = self._engine._config.features

@@ -3,6 +3,8 @@ from __future__ import annotations
 from itertools import product
 
 from casino.games.slots.domain.config import (
+    FreeSpinRoundEffect,
+    FreeSpinRule,
     HoldAndSpinRule,
     JackpotTier,
     Payline,
@@ -162,44 +164,86 @@ SHAMROCK_SPINS = SlotMachineConfig(
 )
 
 NEON_CLASSIC = SlotMachineConfig(
-    name="Book of Bra",
+    name="Book of Ra",
     rows=4,
     cols=5,
     symbols=(
         WeightedSymbol(
+            symbol=SymbolId.BOOK,
+            weight=3,
+            payouts=(63, 350, 1575),
+            display_glyph="📖",
+            fallback_glyph="P",
+        ),
+        WeightedSymbol(
             symbol=SymbolId.BELL,
-            weight=34,
-            payouts=(3, 10, 50),
+            weight=18,
+            payouts=(7, 28, 122),
             display_glyph="🔔",
             fallback_glyph="B",
         ),
         WeightedSymbol(
             symbol=SymbolId.CHERRY,
-            weight=28,
-            payouts=(5, 20, 90),
+            weight=16,
+            payouts=(11, 35, 158),
             display_glyph="🍒",
             fallback_glyph="C",
         ),
         WeightedSymbol(
             symbol=SymbolId.LEMON,
-            weight=22,
-            payouts=(8, 32, 130),
+            weight=14,
+            payouts=(14, 49, 210),
             display_glyph="🍋",
             fallback_glyph="L",
         ),
         WeightedSymbol(
             symbol=SymbolId.GEM,
-            weight=11,
-            payouts=(16, 80, 320),
+            weight=9,
+            payouts=(28, 126, 490),
             display_glyph="💎",
             fallback_glyph="G",
         ),
         WeightedSymbol(
             symbol=SymbolId.CROWN,
-            weight=5,
-            payouts=(40, 240, 1000),
+            weight=4,
+            payouts=(70, 420, 1750),
             display_glyph="👑",
             fallback_glyph="K",
+        ),
+        WeightedSymbol(
+            symbol=SymbolId.SCARAB,
+            weight=12,
+            payouts=(18, 63, 262),
+            display_glyph="🪲",
+            fallback_glyph="A",
+        ),
+        WeightedSymbol(
+            symbol=SymbolId.MAP,
+            weight=11,
+            payouts=(21, 84, 350),
+            display_glyph="🗺",
+            fallback_glyph="M",
+        ),
+        WeightedSymbol(
+            symbol=SymbolId.RING,
+            weight=9,
+            payouts=(35, 158, 630),
+            display_glyph="💍",
+            fallback_glyph="I",
+        ),
+        WeightedSymbol(
+            symbol=SymbolId.STATUE,
+            weight=7,
+            payouts=(42, 210, 840),
+            display_glyph="🗿",
+            fallback_glyph="U",
+        ),
+        WeightedSymbol(
+            symbol=SymbolId.TORCH,
+            weight=6,
+            payouts=(49, 252, 1050),
+            display_glyph="🔥",
+            fallback_glyph="T",
         ),
     ),
     paylines=_build_paylines(rows=4, cols=5),
@@ -226,5 +270,33 @@ NEON_CLASSIC = SlotMachineConfig(
         win_overlay_border="#ff9345",
         win_overlay_background="#3c130f",
         win_overlay_color="#ffd373",
+    ),
+    features=SlotMachineFeatures(
+        free_spin_rules=(
+            FreeSpinRule(
+                trigger_symbol=SymbolId.BOOK,
+                awards=((3, 8), (4, 12), (5, 16)),
+                anywhere=True,
+                count_distinct_reels=True,
+                round_effects=(
+                    FreeSpinRoundEffect(
+                        id="book_of_ra_expand",
+                        kind="expanding_symbol",
+                        eligible_symbols=(
+                            SymbolId.BELL,
+                            SymbolId.CHERRY,
+                            SymbolId.LEMON,
+                            SymbolId.GEM,
+                            SymbolId.CROWN,
+                            SymbolId.SCARAB,
+                            SymbolId.MAP,
+                            SymbolId.RING,
+                            SymbolId.STATUE,
+                            SymbolId.TORCH,
+                        ),
+                    ),
+                ),
+            ),
+        ),
     ),
 )

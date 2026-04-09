@@ -13,18 +13,31 @@ from casino.games.slots.domain.symbols import SymbolId
 SymbolStyleMap = Mapping[str, str]
 BonusLabel = tuple[str, str] | None
 WILD_GLYPHS = {"🃏", "W"}
+BOOK_GLYPHS = {"📖", "P"}
 
 SYMBOL_STYLES: SymbolStyleMap = {
+    "📖": "bold #ffe5a6 on #2b1c0f",
     "🔔": "bold #f8d878 on #2a190f",
     "🍒": "bold #ff8da1 on #2a1118",
     "🍋": "bold #d7ff6b on #1c2a0f",
     "💎": "bold #84e9ff on #0f1f29",
     "👑": "bold #ffd57f on #2a1a09",
+    "🪲": "bold #a7f5a1 on #0f2a1b",
+    "🗺": "bold #9dd8ff on #102230",
+    "💍": "bold #d5f5ff on #112130",
+    "🗿": "bold #d3d3d3 on #1e1e24",
+    "🔥": "bold #ffb37a on #2b130b",
+    "P": "bold #ffe5a6 on #2b1c0f",
     "B": "bold #f8d878 on #2a190f",
     "C": "bold #ff8da1 on #2a1118",
     "L": "bold #d7ff6b on #1c2a0f",
     "G": "bold #84e9ff on #0f1f29",
     "K": "bold #ffd57f on #2a1a09",
+    "A": "bold #a7f5a1 on #0f2a1b",
+    "M": "bold #9dd8ff on #102230",
+    "I": "bold #d5f5ff on #112130",
+    "U": "bold #d3d3d3 on #1e1e24",
+    "T": "bold #ffb37a on #2b130b",
     "🍀": "bold #adff8f on #103315",
     "💰": "bold #ffe588 on #2f240a",
     "🌈": "bold #a4e9ff on #1b1530",
@@ -40,11 +53,17 @@ SYMBOL_STYLES: SymbolStyleMap = {
 }
 
 WIN_CSS_CLASS: Mapping[SymbolId, str] = {
+    SymbolId.BOOK: "hit-book",
     SymbolId.BELL: "hit-bell",
     SymbolId.CHERRY: "hit-cherry",
     SymbolId.LEMON: "hit-lemon",
     SymbolId.GEM: "hit-gem",
     SymbolId.CROWN: "hit-crown",
+    SymbolId.SCARAB: "hit-scarab",
+    SymbolId.MAP: "hit-map",
+    SymbolId.RING: "hit-ring",
+    SymbolId.STATUE: "hit-statue",
+    SymbolId.TORCH: "hit-torch",
     SymbolId.CLOVER: "hit-clover",
     SymbolId.COIN: "hit-coin",
     SymbolId.RAINBOW: "hit-rainbow",
@@ -54,11 +73,17 @@ WIN_CSS_CLASS: Mapping[SymbolId, str] = {
 }
 
 WIN_WIDGET_STYLES: Mapping[str, tuple[str, str]] = {
+    "hit-book": ("#ffe5a6", "#3b260d"),
     "hit-bell": ("#ffe08a", "#3d2712"),
     "hit-cherry": ("#ff8094", "#3a1318"),
     "hit-lemon": ("#ffe17c", "#3d2c0f"),
     "hit-gem": ("#80dfff", "#122f3d"),
     "hit-crown": ("#ffcd73", "#3c250c"),
+    "hit-scarab": ("#9af2a0", "#12301a"),
+    "hit-map": ("#8fd8ff", "#122a38"),
+    "hit-ring": ("#bdeeff", "#142a35"),
+    "hit-statue": ("#d8d8d8", "#2a2a2f"),
+    "hit-torch": ("#ffb178", "#3d170b"),
     "hit-clover": ("#8fe47a", "#102d14"),
     "hit-coin": ("#ffe588", "#3b2d0e"),
     "hit-rainbow": ("#8fdfff", "#1b1534"),
@@ -122,6 +147,7 @@ class ReelWidget(Static):
             symbol_pair = set_cell_size(f"{symbol} {symbol}", 5)
             bonus_label = self.bonus_labels[idx] if idx < len(self.bonus_labels) else None
             is_wild = symbol in WILD_GLYPHS
+            is_book = symbol in BOOK_GLYPHS
             base_style = SYMBOL_STYLES.get(symbol, "bold #f9d27d on #24150d")
             border_style = "bold #ffcf6b on #19070b" if is_wild else "bold #d6a24f on #060b17"
             state, left_marker, right_marker = (
@@ -145,6 +171,11 @@ class ReelWidget(Static):
                 style = "bold #fff4c2 on #5b1022" if self.flash_phase else "bold #ffe58a on #3d0d18"
                 marker_style = "bold #ffd373 on #3d0d18"
                 border_style = "bold #fff0a6 on #21060d"
+
+            if is_book and state == "none":
+                style = "bold #fff1b8 on #4a2a09" if self.flash_phase else "bold #ffe5a6 on #2b1c0f"
+                marker_style = "bold #ffd373 on #3b260d"
+                border_style = "bold #ffdf86 on #281707"
 
             cell_background = self._background_from_style(style)
 

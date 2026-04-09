@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import BaseModel, Field, field_validator
 
 from casino.games.slots.domain.symbols import SymbolId
@@ -36,10 +38,29 @@ class WildRule(BaseModel, frozen=True):
     does_not_substitute: tuple[SymbolId, ...] = ()
 
 
+class FreeSpinRoundEffect(BaseModel, frozen=True):
+    id: str
+    kind: Literal["expanding_symbol"]
+    eligible_symbols: tuple[SymbolId, ...] = ()
+    excluded_symbols: tuple[SymbolId, ...] = ()
+
+    @field_validator("id")
+    @classmethod
+    def non_empty_id(cls, v: str) -> str:
+        value = v.strip()
+        if not value:
+            raise ValueError("free-spin effect id must not be empty")
+        return value
+
+
 class FreeSpinRule(BaseModel, frozen=True):
     trigger_symbol: SymbolId
     awards: tuple[tuple[int, int], ...]
     anywhere: bool = True
+    count_distinct_reels: bool = False
+    trigger_symbol_expands_reel: bool = False
+    round_effects: tuple[FreeSpinRoundEffect, ...] = ()
+    max_total_spins: int | None = None
 
     @field_validator("awards")
     @classmethod
@@ -67,6 +88,13 @@ class FreeSpinRule(BaseModel, frozen=True):
                 break
             awarded = spins
         return awarded
+
+    @field_validator("max_total_spins")
+    @classmethod
+    def valid_max_total_spins(cls, v: int | None) -> int | None:
+        if v is not None and v <= 0:
+            raise ValueError("free-spin max_total_spins must be positive when set")
+        return v
 
 
 class SlotMachineFeatures(BaseModel, frozen=True):

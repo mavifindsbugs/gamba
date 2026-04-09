@@ -184,11 +184,115 @@ class TestSlotEngine:
         )
         assert trigger_probability < 0.15
 
-    def test_book_of_bra_has_no_hold_and_spin_bonus(self) -> None:
+    def test_book_of_ra_does_not_use_hold_and_spin_bonus(self) -> None:
         result = SlotEngine(NEON_CLASSIC, seed=42).spin()
         assert not result.bonus_triggered
         assert result.bonus_payout == 0
         assert result.bonus_values == ()
+
+    def test_book_of_ra_has_broader_symbol_roster(self) -> None:
+        assert len(NEON_CLASSIC.symbols) >= 10
+
+    def test_book_of_ra_three_books_awards_eight_free_spins(self) -> None:
+        engine = SlotEngine(NEON_CLASSIC, seed=3)
+        grid = (
+            (SymbolId.BOOK, SymbolId.BELL, SymbolId.CHERRY, SymbolId.LEMON, SymbolId.BOOK),
+            (SymbolId.BELL, SymbolId.CHERRY, SymbolId.LEMON, SymbolId.GEM, SymbolId.CROWN),
+            (SymbolId.CHERRY, SymbolId.LEMON, SymbolId.GEM, SymbolId.CROWN, SymbolId.BELL),
+            (SymbolId.GEM, SymbolId.CROWN, SymbolId.BELL, SymbolId.BOOK, SymbolId.CHERRY),
+        )
+        engine._roll_grid = lambda: grid
+
+        result = engine.spin(active_line_count=1, total_bet=50)
+
+        assert result.free_spins_awarded == 8
+        state = result.feature_states["free_spins:book"]
+        assert state["trigger_symbol"] == SymbolId.BOOK.value
+        assert state["effect_kind"] == "expanding_symbol"
+        assert state["expanding_symbol"] in {
+            SymbolId.BELL.value,
+            SymbolId.CHERRY.value,
+            SymbolId.LEMON.value,
+            SymbolId.GEM.value,
+            SymbolId.CROWN.value,
+            SymbolId.SCARAB.value,
+            SymbolId.MAP.value,
+            SymbolId.RING.value,
+            SymbolId.STATUE.value,
+            SymbolId.TORCH.value,
+        }
+
+    def test_book_of_ra_three_books_on_two_reels_does_not_trigger(self) -> None:
+        engine = SlotEngine(NEON_CLASSIC, seed=3)
+        grid = (
+            (SymbolId.BOOK, SymbolId.BELL, SymbolId.CHERRY, SymbolId.LEMON, SymbolId.BOOK),
+            (SymbolId.BOOK, SymbolId.CHERRY, SymbolId.LEMON, SymbolId.GEM, SymbolId.CROWN),
+            (SymbolId.CHERRY, SymbolId.LEMON, SymbolId.GEM, SymbolId.CROWN, SymbolId.BELL),
+            (SymbolId.GEM, SymbolId.CROWN, SymbolId.BELL, SymbolId.CHERRY, SymbolId.LEMON),
+        )
+        engine._roll_grid = lambda: grid
+
+        result = engine.spin(active_line_count=1, total_bet=50)
+
+        assert result.free_spins_awarded == 0
+        assert "free_spins:book" not in result.feature_states
+
+    def test_book_of_ra_book_symbol_does_not_auto_expand_reel(self) -> None:
+        engine = SlotEngine(NEON_CLASSIC, seed=12)
+        grid = (
+            (SymbolId.BELL, SymbolId.CHERRY, SymbolId.LEMON, SymbolId.GEM, SymbolId.CROWN),
+            (SymbolId.CHERRY, SymbolId.BOOK, SymbolId.GEM, SymbolId.CROWN, SymbolId.BELL),
+            (SymbolId.LEMON, SymbolId.CHERRY, SymbolId.CROWN, SymbolId.BELL, SymbolId.GEM),
+            (SymbolId.GEM, SymbolId.CROWN, SymbolId.BELL, SymbolId.LEMON, SymbolId.CHERRY),
+        )
+        engine._roll_grid = lambda: grid
+
+        result = engine.spin(active_line_count=1, total_bet=50)
+
+        assert result.grid == grid
+        assert "free_spins:book" not in result.feature_states
+
+    def test_book_of_ra_expanding_symbol_expands_full_reel_during_free_spins(self) -> None:
+        engine = SlotEngine(NEON_CLASSIC, seed=9)
+        grid = (
+            (SymbolId.BELL, SymbolId.CHERRY, SymbolId.LEMON, SymbolId.GEM, SymbolId.CROWN),
+            (SymbolId.CHERRY, SymbolId.LEMON, SymbolId.GEM, SymbolId.CROWN, SymbolId.BELL),
+            (SymbolId.LEMON, SymbolId.CHERRY, SymbolId.CROWN, SymbolId.BELL, SymbolId.GEM),
+            (SymbolId.GEM, SymbolId.CROWN, SymbolId.BELL, SymbolId.LEMON, SymbolId.CHERRY),
+        )
+        engine._roll_grid = lambda: grid
+
+        result = engine.spin(
+            active_line_count=1,
+            total_bet=50,
+            free_spin_feature_state={
+                "feature_key": "free_spins:book",
+                "effect_kind": "expanding_symbol",
+                "expanding_symbol": SymbolId.CHERRY.value,
+            },
+        )
+
+        expected_expanded_cols = {0, 1, 4}
+        for col in expected_expanded_cols:
+            for row in range(NEON_CLASSIC.rows):
+                assert result.grid[row][col] == SymbolId.CHERRY
+        for row in range(NEON_CLASSIC.rows):
+            assert result.grid[row][1] == SymbolId.CHERRY
+        assert result.feature_states["free_spins:book"]["expanded_reels"] == len(expected_expanded_cols)
+
+    def test_book_of_ra_base_game_does_not_expand_symbols_without_feature_state(self) -> None:
+        engine = SlotEngine(NEON_CLASSIC, seed=9)
+        grid = (
+            (SymbolId.BELL, SymbolId.CHERRY, SymbolId.LEMON, SymbolId.GEM, SymbolId.CROWN),
+            (SymbolId.CHERRY, SymbolId.LEMON, SymbolId.GEM, SymbolId.CROWN, SymbolId.BELL),
+            (SymbolId.LEMON, SymbolId.CHERRY, SymbolId.CROWN, SymbolId.BELL, SymbolId.GEM),
+            (SymbolId.GEM, SymbolId.CROWN, SymbolId.BELL, SymbolId.LEMON, SymbolId.CHERRY),
+        )
+        engine._roll_grid = lambda: grid
+
+        result = engine.spin(active_line_count=1, total_bet=50)
+
+        assert result.grid == grid
 
     @given(seed=st.integers(min_value=0, max_value=10_000))
     @settings(max_examples=200)
@@ -328,6 +432,7 @@ class TestSlotSession:
                 self,
                 active_line_count: int | None = None,
                 total_bet: int = 1,
+                free_spin_feature_state: dict[str, str | int | bool] | None = None,
             ) -> SpinResult:
                 self.calls += 1
                 empty_grid = tuple(
@@ -354,6 +459,131 @@ class TestSlotSession:
         assert engine.calls == 2
         assert outcome.result.bonus_triggered
         assert outcome.result.bonus_payout == 500
+
+    def test_book_of_ra_expanding_symbol_context_persists_across_retrigger(self) -> None:
+        class SequenceEngine:
+            def __init__(self) -> None:
+                self._config = NEON_CLASSIC
+                self.calls = 0
+                self.feature_states_seen: list[dict[str, str | int | bool] | None] = []
+
+            def spin(
+                self,
+                active_line_count: int | None = None,
+                total_bet: int = 1,
+                free_spin_feature_state: dict[str, str | int | bool] | None = None,
+            ) -> SpinResult:
+                self.calls += 1
+                self.feature_states_seen.append(free_spin_feature_state)
+                empty_grid = tuple(
+                    tuple(SymbolId.BELL for _ in range(NEON_CLASSIC.cols))
+                    for _ in range(NEON_CLASSIC.rows)
+                )
+                if self.calls == 1:
+                    return SpinResult(
+                        grid=empty_grid,
+                        wins=(),
+                        total_multiplier=0,
+                        free_spins_awarded=10,
+                        feature_states={
+                            "free_spins:book": {
+                                "trigger_symbol": SymbolId.BOOK.value,
+                                "free_spins_awarded": 10,
+                                "effect_kind": "expanding_symbol",
+                                "expanding_symbol": SymbolId.GEM.value,
+                            },
+                        },
+                    )
+                if self.calls == 2:
+                    return SpinResult(
+                        grid=empty_grid,
+                        wins=(),
+                        total_multiplier=0,
+                        free_spins_awarded=5,
+                        feature_states={
+                            "free_spins:book": {
+                                "trigger_symbol": SymbolId.BOOK.value,
+                                "free_spins_awarded": 5,
+                                "effect_kind": "expanding_symbol",
+                                "expanding_symbol": SymbolId.CROWN.value,
+                            },
+                        },
+                    )
+                return SpinResult(
+                    grid=empty_grid,
+                    wins=(),
+                    total_multiplier=0,
+                    free_spins_awarded=0,
+                    feature_states={
+                        "free_spins:book": {
+                            "feature_key": "free_spins:book",
+                            "effect_kind": "expanding_symbol",
+                            "expanding_symbol": (
+                                free_spin_feature_state["expanding_symbol"]
+                                if free_spin_feature_state is not None
+                                else ""
+                            ),
+                        },
+                    },
+                )
+
+        engine = SequenceEngine()
+        session = SlotSession(engine=engine, wallet=Wallet(balance=500), bet=10)
+
+        paid = session.spin()
+        assert not paid.used_free_spin
+        assert session.free_spins_remaining == 10
+
+        first_free = session.spin()
+        assert first_free.used_free_spin
+        assert engine.feature_states_seen[1] is not None
+        assert engine.feature_states_seen[1]["expanding_symbol"] == SymbolId.GEM.value
+
+        second_free = session.spin()
+        assert second_free.used_free_spin
+        assert engine.feature_states_seen[2] is not None
+        assert engine.feature_states_seen[2]["expanding_symbol"] == SymbolId.GEM.value
+
+    def test_book_of_ra_free_spins_are_capped(self) -> None:
+        class CappedEngine:
+            def __init__(self) -> None:
+                self._config = NEON_CLASSIC
+
+            def spin(
+                self,
+                active_line_count: int | None = None,
+                total_bet: int = 1,
+                free_spin_feature_state: dict[str, str | int | bool] | None = None,
+            ) -> SpinResult:
+                empty_grid = tuple(
+                    tuple(SymbolId.BELL for _ in range(NEON_CLASSIC.cols))
+                    for _ in range(NEON_CLASSIC.rows)
+                )
+                return SpinResult(
+                    grid=empty_grid,
+                    wins=(),
+                    total_multiplier=0,
+                    free_spins_awarded=16,
+                    feature_states={
+                        "free_spins:book": {
+                            "trigger_symbol": SymbolId.BOOK.value,
+                            "free_spins_awarded": 16,
+                            "max_total_spins": 30,
+                            "effect_kind": "expanding_symbol",
+                            "expanding_symbol": SymbolId.GEM.value,
+                        },
+                    },
+                )
+
+        session = SlotSession(engine=CappedEngine(), wallet=Wallet(balance=1000), bet=10)
+        session.spin()
+
+        assert session.free_spins_remaining == 16
+
+        session.spin()
+        session.spin()
+
+        assert session.free_spins_remaining == 30
 
 
 class TestReelWidget:
