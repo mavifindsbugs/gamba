@@ -83,7 +83,6 @@ class SlotMachineScreen(GameScreen):
             for reel in self._reels:
                 reel.clear_win_classes()
             frame.add_class("spinning")
-            self._set_status("Reels spinning...")
         else:
             frame.remove_class("spinning")
 

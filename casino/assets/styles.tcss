@@ -94,10 +94,11 @@ Button:hover {
 
 #reels-frame {
     border: double #d6a24f;
-    background: #1b110a;
+    background: #140f0a;
     padding: 1;
     margin-bottom: 1;
-    height: 15;
+    height: auto;
+    min-height: 18;
     align: center middle;
 }
 
@@ -117,12 +118,13 @@ Button:hover {
 }
 
 .reel {
-    width: 12;
-    height: 13;
+    width: 14;
+    height: auto;
+    min-height: 16;
     margin: 0 1;
-    border: heavy #7e5428;
-    background: #2a190f;
-    color: #f7d58d;
+    border: heavy #b7823a;
+    background: #060b17;
+    color: #fff3cf;
     text-style: bold;
     content-align: center middle;
 }
@@ -131,7 +133,7 @@ Button:hover {
     margin-top: 0;
     margin-bottom: 0;
     border: heavy #ffd373;
-    background: #3a2010;
+    background: #17181d;
 }
 
 .reel.hit-bell {
