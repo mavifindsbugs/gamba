@@ -1,0 +1,223 @@
+Screen {
+    background: #120b07;
+    color: #eadfca;
+}
+
+#lobby-card {
+    width: 56;
+    height: auto;
+    padding: 1 2;
+    border: double #d6a24f;
+    background: #21140c;
+    align: center middle;
+}
+
+#lobby-title {
+    width: 100%;
+    content-align: center middle;
+    color: #f6ce77;
+    text-style: bold;
+    margin-bottom: 1;
+}
+
+#lobby-subtitle {
+    width: 100%;
+    content-align: center middle;
+    color: #36c9bd;
+    margin-bottom: 1;
+}
+
+#lobby-balance {
+    width: 100%;
+    content-align: center middle;
+    color: #ffd373;
+    text-style: bold;
+    margin-bottom: 1;
+}
+
+Button {
+    width: 100%;
+    margin: 1 0;
+    border: round #7f5626;
+    background: #2a1a10;
+    transition: background 180ms in_out_cubic, color 180ms in_out_cubic, border 180ms in_out_cubic;
+}
+
+Button:hover {
+    border: round #efb954;
+    background: #3b2414;
+    color: #fff3cf;
+}
+
+#game-header {
+    dock: top;
+    width: 100%;
+    height: 3;
+    background: #22140d;
+    border-bottom: wide #6c4a1f;
+    align: center middle;
+    padding: 0 1;
+}
+
+#game-title {
+    color: #f6ce77;
+    text-style: bold;
+    width: 1fr;
+}
+
+#wallet-chip {
+    color: #ffd373;
+    text-style: bold;
+    content-align: right middle;
+    width: 16;
+}
+
+#slots-layout {
+    width: 100%;
+    height: 1fr;
+    align: center middle;
+    padding: 1 2;
+}
+
+#slots-title {
+    width: 100%;
+    content-align: center middle;
+    color: #f6ce77;
+    text-style: bold;
+    margin-bottom: 1;
+}
+
+#slots-title.title-glow {
+    color: #ff9345;
+    text-style: bold blink;
+}
+
+#reels-frame {
+    border: double #d6a24f;
+    background: #1b110a;
+    padding: 1;
+    margin-bottom: 1;
+    height: 15;
+    align: center middle;
+}
+
+#reels-frame.spinning {
+    border: double #ff7f45;
+    background: #2a130a;
+}
+
+#reels-frame.big-win-frame {
+    border: double #ffe588;
+    background: #3b1a09;
+}
+
+#reels-frame.big-win-pulse {
+    border: double #ffb347;
+    background: #4a1f0a;
+}
+
+.reel {
+    width: 12;
+    height: 13;
+    margin: 0 1;
+    border: heavy #7e5428;
+    background: #2a190f;
+    color: #f7d58d;
+    text-style: bold;
+    content-align: center middle;
+}
+
+.reel.stop-bump {
+    margin-top: 0;
+    margin-bottom: 0;
+    border: heavy #ffd373;
+    background: #3a2010;
+}
+
+.reel.hit-bell {
+    border: heavy #ffe08a;
+    background: #3d2712;
+}
+
+.reel.hit-cherry {
+    border: heavy #ff8094;
+    background: #3a1318;
+}
+
+.reel.hit-lemon {
+    border: heavy #ffe17c;
+    background: #3d2c0f;
+}
+
+.reel.hit-gem {
+    border: heavy #80dfff;
+    background: #122f3d;
+}
+
+.reel.hit-crown {
+    border: heavy #ffcd73;
+    background: #3c250c;
+}
+
+#bet-label {
+    width: 100%;
+    color: #ffd373;
+    content-align: center middle;
+    margin-top: 1;
+}
+
+#status-line {
+    width: 100%;
+    color: #f4e6c8;
+    content-align: center middle;
+    margin-top: 1;
+    margin-bottom: 1;
+}
+
+#controls {
+    width: 78;
+    height: auto;
+    align: center middle;
+}
+
+#controls Button {
+    width: 1fr;
+    margin: 0 1;
+}
+
+#win-overlay {
+    layer: overlay;
+    width: 44;
+    height: 6;
+    align: center middle;
+    content-align: center middle;
+    border: double #ff9345;
+    background: #3c130f 80%;
+    color: #ffd373;
+    text-style: bold;
+}
+
+#win-overlay.hidden {
+    display: none;
+}
+
+#win-overlay.win-flash {
+    border: double #f8d878;
+}
+
+#win-overlay.big-win {
+    border: double #ffe588;
+    background: #5a1f0e 85%;
+    color: #fff2c8;
+    text-style: bold blink;
+}
+
+#win-overlay.blink-on {
+    color: #fff7df;
+    background: #d7471f 70%;
+}
+
+#slots-title.big-win-title {
+    color: #ffe588;
+    text-style: bold blink;
+}
