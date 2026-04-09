@@ -4,7 +4,7 @@ from casino.games.slots.domain.config import Payline, SlotMachineConfig, Weighte
 from casino.games.slots.domain.symbols import SymbolId
 
 NEON_CLASSIC = SlotMachineConfig(
-    name="4x5 Neon Slots",
+    name="Book of Bra",
     rows=4,
     cols=5,
     symbols=(

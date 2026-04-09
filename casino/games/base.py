@@ -16,7 +16,6 @@ class GameScreen(Screen):
 
     def compose(self) -> ComposeResult:
         yield Horizontal(
-            Label(self._game_title(), id="game-title"),
             Label("$0", id="wallet-chip"),
             id="game-header",
         )

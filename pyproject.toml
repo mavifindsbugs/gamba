@@ -8,6 +8,7 @@ dependencies = [
   "textual>=0.63.0",
   "rich>=13.7.1",
   "pydantic>=2.7",
+  "pygame-ce>=2.5.7",
 ]
 
 [project.optional-dependencies]

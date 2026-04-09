@@ -16,6 +16,7 @@ from casino.games.slots.domain.engine import SlotEngine
 from casino.games.slots.domain.models import SpinResult
 from casino.games.slots.domain.symbols import SymbolId
 from casino.games.slots.ui.reel_widget import WIN_CSS_CLASS, ReelWidget
+from casino.games.slots.ui.sound_fx import SlotSoundFx
 from casino.games.slots.ui.win_overlay import WinOverlay
 
 
@@ -40,6 +41,7 @@ class SlotMachineScreen(GameScreen):
             wallet=Wallet(balance=0),
             bet=50,
         )
+        self._sound_fx = SlotSoundFx()
         self._fx_random = Random()
         self._reels = [ReelWidget(i) for i in range(config.cols)]
 
@@ -54,7 +56,6 @@ class SlotMachineScreen(GameScreen):
                 Button("Spin", id="spin-btn", variant="success"),
                 Button("Bet +", id="bet-up", variant="default"),
                 Button("Bet -", id="bet-down", variant="default"),
-                Button("Fallback Font", id="toggle-fallback", variant="warning"),
                 id="controls",
             ),
             WinOverlay(),
@@ -97,7 +98,6 @@ class SlotMachineScreen(GameScreen):
             "spin-btn": lambda: self.run_worker(self.action_spin(), exclusive=True),
             "bet-up": self.action_bet_up,
             "bet-down": self.action_bet_down,
-            "toggle-fallback": self.action_toggle_font_fallback,
         }
         action = actions.get(event.button.id or "")
         if action:
@@ -111,31 +111,36 @@ class SlotMachineScreen(GameScreen):
             return
 
         self.spinning = True
-        outcome = self._session.spin()
-        self.app.balance = outcome.wallet_after.balance
-        self.balance = outcome.wallet_after.balance
+        self._sound_fx.spin_start()
+        self._sound_fx.spin_loop()
+        try:
+            outcome = self._session.spin()
+            self.app.balance = outcome.wallet_after.balance
+            self.balance = outcome.wallet_after.balance
 
-        await self._animate_all_reels(outcome.result)
+            await self._animate_all_reels(outcome.result)
 
-        if outcome.payout > 0:
-            self._apply_win_highlights(outcome.result)
-            self._set_status(f"Win x{outcome.result.total_multiplier}! +${outcome.payout:,}")
-            is_big = outcome.result.total_multiplier >= self._config.big_win_threshold
-            label = (
-                f"BIG WIN!\nX{outcome.result.total_multiplier}   +${outcome.payout:,}"
-                if is_big
-                else f"WIN!\nX{outcome.result.total_multiplier}   +${outcome.payout:,}"
-            )
-            self.query_one(WinOverlay).show(label, big=is_big)
-        else:
-            self._set_status("No win. Spin again.")
-
-        self.spinning = False
+            if outcome.payout > 0:
+                self._apply_win_highlights(outcome.result)
+                self._set_status(f"Win x{outcome.result.total_multiplier}! +${outcome.payout:,}")
+                is_big = outcome.result.total_multiplier >= self._config.big_win_threshold
+                self._sound_fx.win(big=is_big)
+                label = (
+                    f"BIG WIN!\nX{outcome.result.total_multiplier}   +${outcome.payout:,}"
+                    if is_big
+                    else f"WIN!\nX{outcome.result.total_multiplier}   +${outcome.payout:,}"
+                )
+                self.query_one(WinOverlay).show(label, big=is_big)
+            else:
+                self._set_status("No win. Spin again.")
+        finally:
+            self._sound_fx.stop_spin_loop()
+            self.spinning = False
 
     async def _animate_all_reels(self, result: SpinResult) -> None:
         final_columns = self._result_to_columns(result)
         await asyncio.gather(*(
-            self._animate_reel(index, final_columns[index], 14 + index * 5)
+            self._animate_reel(index, final_columns[index], 20 + index * 7)
             for index in range(self._config.cols)
         ))
 
@@ -152,11 +157,14 @@ class SlotMachineScreen(GameScreen):
             reel.symbols = tuple(
                 self._fx_random.choice(all_glyphs) for _ in range(self._config.rows)
             )
+            if step % 3 == 0:
+                self._sound_fx.reel_spin(reel_index)
             phase = step / max(1, ticks - 1)
-            await asyncio.sleep(0.12 + (phase**2) * 0.16)
+            await asyncio.sleep(0.06 + (phase**2.5) * 0.26)
 
         reel.symbols = final_symbols
         reel.bump()
+        self._sound_fx.reel_stop(reel_index)
 
     def action_bet_up(self) -> None:
         if not self.spinning:
@@ -214,6 +222,9 @@ class SlotMachineScreen(GameScreen):
 
     def _set_status(self, message: str) -> None:
         self.query_one("#status-line", Label).update(message)
+
+    def _game_title(self) -> str:
+        return self._config.name
 
     def _pulse_title(self) -> None:
         self.query_one("#slots-title", Label).toggle_class("title-glow")

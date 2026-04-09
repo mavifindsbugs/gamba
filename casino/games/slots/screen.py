@@ -81,7 +81,7 @@ class SlotMachineScreen(GameScreen):
     def compose(self) -> ComposeResult:
         yield from super().compose()
         yield Vertical(
-            Label("4x5 Neon Slots", id="slots-title"),
+            Label("Book of Bra", id="slots-title"),
             Horizontal(*self.reels, id="reels-frame"),
             Label("Bet $50", id="bet-label"),
             Label("Press s to spin", id="status-line"),
