@@ -6,7 +6,8 @@ from textual.reactive import reactive
 from textual.screen import Screen
 from textual.widgets import Button, Footer, Header, Label
 
-from casino.games.slots.screen import SlotMachineScreen
+from casino.games.slots.domain.machines import NEON_CLASSIC
+from casino.games.slots.ui.screen import SlotMachineScreen
 
 
 class LobbyScreen(Screen):
@@ -29,33 +30,29 @@ class LobbyScreen(Screen):
         yield Footer()
 
     def on_mount(self) -> None:
-        self.set_interval(0.2, self.refresh_balance)
-        self.refresh_balance()
+        self.set_interval(0.2, self._refresh_balance)
+        self._refresh_balance()
 
-    def refresh_balance(self) -> None:
-        label = self.query_one("#lobby-balance", Label)
-        label.update(f"Balance ${self.app.balance:,}")
+    def _refresh_balance(self) -> None:
+        self.query_one("#lobby-balance", Label).update(f"Balance ${self.app.balance:,}")
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
         if event.button.id == "play-slots":
             self.app.push_screen("slots")
-            return
-        if event.button.id == "quit-app":
+        elif event.button.id == "quit-app":
             self.app.exit()
 
 
 class CasinoApp(App):
-    """Main app controller with a shared wallet and game routing."""
-
     CSS_PATH = "assets/styles.tcss"
     TITLE = "Gamba"
     SUB_TITLE = "Modern Terminal Casino"
 
-    balance = reactive(2_000)
+    balance: reactive[int] = reactive(2_000)
 
     def on_mount(self) -> None:
         self.install_screen(LobbyScreen(name="lobby"), name="lobby")
-        self.install_screen(SlotMachineScreen(name="slots"), name="slots")
+        self.install_screen(SlotMachineScreen(NEON_CLASSIC, name="slots"), name="slots")
         self.push_screen("lobby")
 
 

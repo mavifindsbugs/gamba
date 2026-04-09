@@ -10,8 +10,15 @@ from textual.reactive import reactive
 from textual.widgets import Button, Label, Static
 
 from casino.games.base import GameScreen
-from casino.games.slots.engine import COLS, FALLBACK_SYMBOLS, PAYLINES, ROWS, SYMBOLS, SlotEngine, SpinResult
-
+from casino.games.slots.engine import (
+    COLS,
+    FALLBACK_SYMBOLS,
+    PAYLINES,
+    ROWS,
+    SYMBOLS,
+    SlotEngine,
+    SpinResult,
+)
 
 SYMBOL_STYLES = {
     "🔔": "bold #f8d878 on #2a190f",
