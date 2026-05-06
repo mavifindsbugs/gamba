@@ -30,6 +30,7 @@ class SlotMachineScreen(GameScreen):
         ("v", "bet_down", "Bet -"),
         ("n", "lines_down", "Lines -"),
         ("m", "lines_up", "Lines +"),
+        ("i", "toggle_overview", "Legend"),
         ("f", "toggle_font_fallback", "Fallback Font"),
         Binding("ctrl+shift+g", "secret_next_free_spin", "", show=False),
     ]
@@ -38,6 +39,7 @@ class SlotMachineScreen(GameScreen):
     active_lines: reactive[int] = reactive(1)
     spinning: reactive[bool] = reactive(False)
     fallback_icons: reactive[bool] = reactive(False)
+    show_top_overview: reactive[bool] = reactive(False)
 
     def __init__(self, config: SlotMachineConfig, *args: object, **kwargs: object) -> None:
         super().__init__(*args, **kwargs)
@@ -73,6 +75,7 @@ class SlotMachineScreen(GameScreen):
             Button("Bet -", id="bet-down", variant="default"),
             Button("Lines +", id="lines-up", variant="default"),
             Button("Lines -", id="lines-down", variant="default"),
+            Button("Legend", id="legend-toggle", variant="default"),
         ]
         if self._has_trigger_features():
             control_buttons.append(Button("?", id="secret-free-spin", variant="primary"))
@@ -80,6 +83,7 @@ class SlotMachineScreen(GameScreen):
         yield from super().compose()
         yield Vertical(
             Label(self._jackpot_overview_text(), id="jackpot-overview"),
+            Label(self._symbol_legend_text(), id="symbol-legend"),
             Label(self._display_title_text(), id="slots-title"),
             Horizontal(*self._reels, id="reels-frame"),
             Label(self._bet_text(), id="bet-label"),
@@ -101,6 +105,8 @@ class SlotMachineScreen(GameScreen):
         self._show_idle_symbols()
         self._clear_reel_line_overlays()
         self._sync_wager_controls()
+        self._sync_jackpot_visibility()
+        self._sync_symbol_legend_visibility()
 
     def _apply_theme(self) -> None:
         theme = self._config.theme
@@ -124,6 +130,13 @@ class SlotMachineScreen(GameScreen):
                 f" background: {theme.frame_background};"
             )
         )
+        self.query_one("#symbol-legend", Label).set_styles(
+            (
+                f"color: {theme.screen_foreground};"
+                f" border: round {theme.header_border};"
+                f" background: {theme.frame_background};"
+            )
+        )
         self.query_one(WinOverlay).set_styles(
             (
                 f"border: double {theme.win_overlay_border};"
@@ -140,6 +153,7 @@ class SlotMachineScreen(GameScreen):
             return
         self.query_one("#bet-label", Label).update(self._bet_text())
         self._update_jackpot_overview()
+        self._update_symbol_legend()
 
     def watch_active_lines(self, active_lines: int) -> None:
         if not self.is_mounted:
@@ -147,6 +161,7 @@ class SlotMachineScreen(GameScreen):
         self.query_one("#line-count-label", Label).update(self._line_count_text())
         self.query_one("#bet-label", Label).update(self._bet_text())
         self._update_jackpot_overview()
+        self._update_symbol_legend()
 
     def watch_spinning(self, spinning: bool) -> None:
         if not self.is_mounted:
@@ -174,6 +189,7 @@ class SlotMachineScreen(GameScreen):
             return
         self._set_status(f"Fallback font {'ON' if use_fallback else 'OFF'}")
         self._update_jackpot_overview()
+        self._update_symbol_legend()
         self._render_all_reels()
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
@@ -186,6 +202,7 @@ class SlotMachineScreen(GameScreen):
             "bet-down": self.action_bet_down,
             "lines-up": self.action_lines_up,
             "lines-down": self.action_lines_down,
+            "legend-toggle": self.action_toggle_overview,
             "secret-free-spin": self.action_secret_next_free_spin,
         }
         action = actions.get(event.button.id or "")
@@ -445,6 +462,9 @@ class SlotMachineScreen(GameScreen):
         if not self.spinning:
             self.fallback_icons = not self.fallback_icons
 
+    def action_toggle_overview(self) -> None:
+        self.show_top_overview = not self.show_top_overview
+
     def action_secret_next_free_spin(self) -> None:
         if self.spinning:
             return
@@ -521,6 +541,9 @@ class SlotMachineScreen(GameScreen):
     def _update_jackpot_overview(self) -> None:
         self.query_one("#jackpot-overview", Label).update(self._jackpot_overview_text())
 
+    def _update_symbol_legend(self) -> None:
+        self.query_one("#symbol-legend", Label).update(self._symbol_legend_text())
+
     def _jackpot_overview_text(self) -> Text:
         rules = self._config.features.hold_and_spin_rules
         if not rules:
@@ -539,7 +562,86 @@ class SlotMachineScreen(GameScreen):
                 text.append(f"{tier.name.upper()} ", style=f"bold {tier.color}")
                 text.append(f"${amount:,}", style=f"bold {tier.color}")
 
+            text.justify = "center"
+
         return text
+
+    def _symbol_legend_text(self) -> Text:
+        # Compact casino-style legend: regular symbols show 3/4/5 payouts,
+        # special symbols show short behavior tags.
+        special_symbols = {
+            rule.symbol
+            for rule in self._config.features.wild_rules
+        }
+        special_symbols.update(
+            rule.trigger_symbol
+            for rule in self._config.features.free_spin_rules
+        )
+        special_symbols.update(
+            rule.trigger_symbol
+            for rule in self._config.features.hold_and_spin_rules
+        )
+
+        regular_entries: list[str] = []
+        for weighted_symbol in sorted(self._config.symbols, key=lambda ws: ws.payouts[2], reverse=True):
+            if weighted_symbol.symbol in special_symbols:
+                continue
+            p3, p4, p5 = weighted_symbol.payouts
+            regular_entries.append(f"{self._glyph(weighted_symbol.symbol)} {p3}/{p4}/{p5}")
+
+        special_entries: list[str] = []
+        for rule in self._config.features.free_spin_rules:
+            awards = "/".join(str(spins) for _, spins in rule.awards)
+            thresholds = "/".join(str(count) for count, _ in rule.awards)
+            special_entries.append(
+                f"{self._glyph(rule.trigger_symbol)} FS {thresholds}->{awards}"
+            )
+        for rule in self._config.features.wild_rules:
+            special_entries.append(f"{self._glyph(rule.symbol)} WILD")
+        for rule in self._config.features.hold_and_spin_rules:
+            special_entries.append(
+                f"{self._glyph(rule.trigger_symbol)} BONUS {rule.trigger_count}+"
+            )
+
+        def _balanced_line(entries: list[str], columns: int = 4) -> list[str]:
+            if not entries:
+                return []
+
+            width = max(12, max(len(entry) for entry in entries) + 2)
+            rows: list[str] = []
+            for offset in range(0, len(entries), columns):
+                row = entries[offset:offset + columns]
+                cells = [entry.center(width) for entry in row]
+                rows.append("".join(cells).rstrip())
+            return rows
+
+        lines: list[str] = []
+        lines.extend(_balanced_line(regular_entries))
+        lines.extend(_balanced_line(special_entries))
+
+        return Text("\n".join(lines), justify="center")
+
+    def watch_show_top_overview(self, _: bool) -> None:
+        if not self.is_mounted:
+            return
+        self._sync_symbol_legend_visibility()
+
+    def _sync_jackpot_visibility(self) -> None:
+        overview = self.query_one("#jackpot-overview", Label)
+        always_show = bool(self._config.features.hold_and_spin_rules)
+        if always_show:
+            overview.remove_class("hidden")
+            self._update_jackpot_overview()
+        else:
+            overview.add_class("hidden")
+
+    def _sync_symbol_legend_visibility(self) -> None:
+        legend = self.query_one("#symbol-legend", Label)
+        if self.show_top_overview:
+            legend.remove_class("hidden")
+            self._update_symbol_legend()
+        else:
+            legend.add_class("hidden")
 
     def _bonus_rule_for_symbol(self, symbol: SymbolId) -> HoldAndSpinRule | None:
         for rule in self._config.features.hold_and_spin_rules:

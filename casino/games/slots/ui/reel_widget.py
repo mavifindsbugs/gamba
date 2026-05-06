@@ -23,7 +23,7 @@ SYMBOL_STYLES: SymbolStyleMap = {
     "💎": "bold #84e9ff on #0f1f29",
     "👑": "bold #ffd57f on #2a1a09",
     "🪲": "bold #a7f5a1 on #0f2a1b",
-    "🗺": "bold #9dd8ff on #102230",
+    "🧰": "bold #9dd8ff on #102230",
     "💍": "bold #d5f5ff on #112130",
     "🗿": "bold #d3d3d3 on #1e1e24",
     "🔥": "bold #ffb37a on #2b130b",

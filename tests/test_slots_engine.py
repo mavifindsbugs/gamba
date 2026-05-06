@@ -6,19 +6,19 @@ from math import comb
 from casino.core.wallet import Wallet
 from casino.games.slots.application.session import SlotSession
 from casino.games.slots.domain.engine import SlotEngine
-from casino.games.slots.domain.machines import NEON_CLASSIC, SHAMROCK_SPINS
+from casino.games.slots.domain.machines import CLASSIC, SHAMROCK_SPINS
 from casino.games.slots.domain.models import Grid, SpinResult
 from casino.games.slots.domain.symbols import SymbolId
 from casino.games.slots.ui.reel_widget import ReelWidget
 
 
 def make_engine(seed: int = 0) -> SlotEngine:
-    return SlotEngine(NEON_CLASSIC, seed=seed)
+    return SlotEngine(CLASSIC, seed=seed)
 
 
 def make_uniform_grid(symbol: SymbolId) -> Grid:
-    rows = NEON_CLASSIC.rows
-    cols = NEON_CLASSIC.cols
+    rows = CLASSIC.rows
+    cols = CLASSIC.cols
     return tuple(tuple(symbol for _ in range(cols)) for _ in range(rows))
 
 
@@ -27,7 +27,7 @@ class TestSlotEngine:
         engine = make_engine()
         grid = make_uniform_grid(SymbolId.CROWN)
         wins = engine._evaluate_paylines(grid)
-        assert len(wins) == len(NEON_CLASSIC.paylines)
+        assert len(wins) == len(CLASSIC.paylines)
 
     def test_diagonal_win_on_diagonal_grid(self) -> None:
         engine = make_engine()
@@ -43,7 +43,7 @@ class TestSlotEngine:
             if win.symbol == SymbolId.GEM and win.match_count == 5
         ]
         assert gem_five
-        assert gem_five[0].multiplier == NEON_CLASSIC.symbol_by_id(SymbolId.GEM).payout_for_count(5)
+        assert gem_five[0].multiplier == CLASSIC.symbol_by_id(SymbolId.GEM).payout_for_count(5)
 
     def test_three_of_kind_pays_on_active_line(self) -> None:
         engine = make_engine()
@@ -57,7 +57,7 @@ class TestSlotEngine:
         assert len(wins) == 1
         assert wins[0].symbol == SymbolId.BELL
         assert wins[0].match_count == 3
-        assert wins[0].multiplier == NEON_CLASSIC.symbol_by_id(SymbolId.BELL).payout_for_count(3)
+        assert wins[0].multiplier == CLASSIC.symbol_by_id(SymbolId.BELL).payout_for_count(3)
 
     def test_four_of_kind_pays_on_active_line(self) -> None:
         engine = make_engine()
@@ -71,7 +71,7 @@ class TestSlotEngine:
         assert len(wins) == 1
         assert wins[0].symbol == SymbolId.CHERRY
         assert wins[0].match_count == 4
-        assert wins[0].multiplier == NEON_CLASSIC.symbol_by_id(SymbolId.CHERRY).payout_for_count(4)
+        assert wins[0].multiplier == CLASSIC.symbol_by_id(SymbolId.CHERRY).payout_for_count(4)
 
     def test_five_of_kind_uses_five_symbol_payout(self) -> None:
         engine = make_engine()
@@ -85,7 +85,7 @@ class TestSlotEngine:
         assert len(wins) == 1
         assert wins[0].symbol == SymbolId.CROWN
         assert wins[0].match_count == 5
-        assert wins[0].multiplier == NEON_CLASSIC.symbol_by_id(SymbolId.CROWN).payout_for_count(5)
+        assert wins[0].multiplier == CLASSIC.symbol_by_id(SymbolId.CROWN).payout_for_count(5)
 
     def test_spin_result_multiplier_non_negative(self) -> None:
         result = make_engine(seed=33).spin()
@@ -93,12 +93,12 @@ class TestSlotEngine:
 
     def test_spin_grid_dimensions(self) -> None:
         result = make_engine().spin()
-        assert len(result.grid) == NEON_CLASSIC.rows
-        assert all(len(row) == NEON_CLASSIC.cols for row in result.grid)
+        assert len(result.grid) == CLASSIC.rows
+        assert all(len(row) == CLASSIC.cols for row in result.grid)
 
     def test_spin_grid_contains_valid_symbols(self) -> None:
         result = make_engine().spin()
-        valid = set(NEON_CLASSIC.symbol_ids)
+        valid = set(CLASSIC.symbol_ids)
         for row in result.grid:
             for symbol in row:
                 assert symbol in valid
@@ -185,16 +185,16 @@ class TestSlotEngine:
         assert trigger_probability < 0.15
 
     def test_book_of_ra_does_not_use_hold_and_spin_bonus(self) -> None:
-        result = SlotEngine(NEON_CLASSIC, seed=42).spin()
+        result = SlotEngine(CLASSIC, seed=42).spin()
         assert not result.bonus_triggered
         assert result.bonus_payout == 0
         assert result.bonus_values == ()
 
     def test_book_of_ra_has_broader_symbol_roster(self) -> None:
-        assert len(NEON_CLASSIC.symbols) >= 10
+        assert len(CLASSIC.symbols) >= 10
 
     def test_book_of_ra_three_books_awards_eight_free_spins(self) -> None:
-        engine = SlotEngine(NEON_CLASSIC, seed=3)
+        engine = SlotEngine(CLASSIC, seed=3)
         grid = (
             (SymbolId.BOOK, SymbolId.BELL, SymbolId.CHERRY, SymbolId.LEMON, SymbolId.BOOK),
             (SymbolId.BELL, SymbolId.CHERRY, SymbolId.LEMON, SymbolId.GEM, SymbolId.CROWN),
@@ -223,7 +223,7 @@ class TestSlotEngine:
         }
 
     def test_book_of_ra_three_books_on_two_reels_does_not_trigger(self) -> None:
-        engine = SlotEngine(NEON_CLASSIC, seed=3)
+        engine = SlotEngine(CLASSIC, seed=3)
         grid = (
             (SymbolId.BOOK, SymbolId.BELL, SymbolId.CHERRY, SymbolId.LEMON, SymbolId.BOOK),
             (SymbolId.BOOK, SymbolId.CHERRY, SymbolId.LEMON, SymbolId.GEM, SymbolId.CROWN),
@@ -238,7 +238,7 @@ class TestSlotEngine:
         assert "free_spins:book" not in result.feature_states
 
     def test_book_of_ra_book_symbol_does_not_auto_expand_reel(self) -> None:
-        engine = SlotEngine(NEON_CLASSIC, seed=12)
+        engine = SlotEngine(CLASSIC, seed=12)
         grid = (
             (SymbolId.BELL, SymbolId.CHERRY, SymbolId.LEMON, SymbolId.GEM, SymbolId.CROWN),
             (SymbolId.CHERRY, SymbolId.BOOK, SymbolId.GEM, SymbolId.CROWN, SymbolId.BELL),
@@ -253,7 +253,7 @@ class TestSlotEngine:
         assert "free_spins:book" not in result.feature_states
 
     def test_book_of_ra_expanding_symbol_expands_full_reel_during_free_spins(self) -> None:
-        engine = SlotEngine(NEON_CLASSIC, seed=9)
+        engine = SlotEngine(CLASSIC, seed=9)
         grid = (
             (SymbolId.BELL, SymbolId.CHERRY, SymbolId.LEMON, SymbolId.GEM, SymbolId.CROWN),
             (SymbolId.CHERRY, SymbolId.LEMON, SymbolId.GEM, SymbolId.CROWN, SymbolId.BELL),
@@ -274,14 +274,14 @@ class TestSlotEngine:
 
         expected_expanded_cols = {0, 1, 4}
         for col in expected_expanded_cols:
-            for row in range(NEON_CLASSIC.rows):
+            for row in range(CLASSIC.rows):
                 assert result.grid[row][col] == SymbolId.CHERRY
-        for row in range(NEON_CLASSIC.rows):
+        for row in range(CLASSIC.rows):
             assert result.grid[row][1] == SymbolId.CHERRY
         assert result.feature_states["free_spins:book"]["expanded_reels"] == len(expected_expanded_cols)
 
     def test_book_of_ra_base_game_does_not_expand_symbols_without_feature_state(self) -> None:
-        engine = SlotEngine(NEON_CLASSIC, seed=9)
+        engine = SlotEngine(CLASSIC, seed=9)
         grid = (
             (SymbolId.BELL, SymbolId.CHERRY, SymbolId.LEMON, SymbolId.GEM, SymbolId.CROWN),
             (SymbolId.CHERRY, SymbolId.LEMON, SymbolId.GEM, SymbolId.CROWN, SymbolId.BELL),
@@ -329,7 +329,7 @@ class TestWallet:
 class TestSlotSession:
     def _session(self, balance: int = 1000, bet: int = 50) -> SlotSession:
         return SlotSession(
-            engine=SlotEngine(NEON_CLASSIC, seed=1),
+            engine=SlotEngine(CLASSIC, seed=1),
             wallet=Wallet(balance=balance),
             bet=bet,
         )
@@ -351,11 +351,11 @@ class TestSlotSession:
             session.spin()
 
     def test_adjust_bet_clamps_to_config(self) -> None:
-        session = self._session(bet=NEON_CLASSIC.min_bet)
+        session = self._session(bet=CLASSIC.min_bet)
         session.adjust_bet(-9999)
-        assert session.bet == NEON_CLASSIC.min_bet
+        assert session.bet == CLASSIC.min_bet
         session.adjust_bet(9999)
-        assert session.bet == NEON_CLASSIC.max_bet
+        assert session.bet == CLASSIC.max_bet
 
     def test_line_presets_include_50(self) -> None:
         session = self._session()
@@ -366,7 +366,7 @@ class TestSlotSession:
         assert 1 in session.line_presets
 
     def test_bet_presets_match_expected_values(self) -> None:
-        assert NEON_CLASSIC.bet_presets == (1, 2, 5, 10, 20, 25, 50, 100)
+        assert CLASSIC.bet_presets == (1, 2, 5, 10, 20, 25, 50, 100)
 
     def test_adjust_bet_preset_moves_between_presets(self) -> None:
         session = self._session(bet=5)
@@ -463,7 +463,7 @@ class TestSlotSession:
     def test_book_of_ra_expanding_symbol_context_persists_across_retrigger(self) -> None:
         class SequenceEngine:
             def __init__(self) -> None:
-                self._config = NEON_CLASSIC
+                self._config = CLASSIC
                 self.calls = 0
                 self.feature_states_seen: list[dict[str, str | int | bool] | None] = []
 
@@ -476,8 +476,8 @@ class TestSlotSession:
                 self.calls += 1
                 self.feature_states_seen.append(free_spin_feature_state)
                 empty_grid = tuple(
-                    tuple(SymbolId.BELL for _ in range(NEON_CLASSIC.cols))
-                    for _ in range(NEON_CLASSIC.rows)
+                    tuple(SymbolId.BELL for _ in range(CLASSIC.cols))
+                    for _ in range(CLASSIC.rows)
                 )
                 if self.calls == 1:
                     return SpinResult(
@@ -547,7 +547,7 @@ class TestSlotSession:
     def test_book_of_ra_free_spins_are_capped(self) -> None:
         class CappedEngine:
             def __init__(self) -> None:
-                self._config = NEON_CLASSIC
+                self._config = CLASSIC
 
             def spin(
                 self,
@@ -556,8 +556,8 @@ class TestSlotSession:
                 free_spin_feature_state: dict[str, str | int | bool] | None = None,
             ) -> SpinResult:
                 empty_grid = tuple(
-                    tuple(SymbolId.BELL for _ in range(NEON_CLASSIC.cols))
-                    for _ in range(NEON_CLASSIC.rows)
+                    tuple(SymbolId.BELL for _ in range(CLASSIC.cols))
+                    for _ in range(CLASSIC.rows)
                 )
                 return SpinResult(
                     grid=empty_grid,
@@ -603,7 +603,7 @@ class TestReelWidget:
     @settings(max_examples=100)
     def test_wallet_never_negative_after_spin(self, seed: int) -> None:
         session = SlotSession(
-            engine=SlotEngine(NEON_CLASSIC, seed=seed),
+            engine=SlotEngine(CLASSIC, seed=seed),
             wallet=Wallet(balance=500),
             bet=50,
         )

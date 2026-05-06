@@ -1,7 +1,7 @@
 [project]
 name = "gamba-casino"
 version = "0.1.0"
-description = "Modern terminal casino built with Textual"
+description = "Terminal casino built with Textual"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [

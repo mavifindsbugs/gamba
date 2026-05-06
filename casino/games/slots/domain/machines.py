@@ -163,7 +163,7 @@ SHAMROCK_SPINS = SlotMachineConfig(
     ),
 )
 
-NEON_CLASSIC = SlotMachineConfig(
+CLASSIC = SlotMachineConfig(
     name="Book of Bra",
     rows=4,
     cols=5,
@@ -221,7 +221,7 @@ NEON_CLASSIC = SlotMachineConfig(
             symbol=SymbolId.MAP,
             weight=11,
             payouts=(31, 124, 525),
-            display_glyph="🗺",
+            display_glyph="🧰",
             fallback_glyph="M",
         ),
         WeightedSymbol(
