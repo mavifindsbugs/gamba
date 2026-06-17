@@ -3,12 +3,12 @@ from __future__ import annotations
 import json
 from datetime import date
 
-from casino.data import CasinoState, can_claim_daily, load_state, local_today_iso, save_state
+from gamba.data import GambaState, can_claim_daily, load_state, local_today_iso, save_state
 
 
 def test_load_state_defaults_when_file_is_missing(monkeypatch, tmp_path) -> None:
     state_file = tmp_path / "state.json"
-    monkeypatch.setattr("casino.data._STATE_FILE", state_file)
+    monkeypatch.setattr("gamba.data._STATE_FILE", state_file)
 
     state = load_state()
 
@@ -19,7 +19,7 @@ def test_load_state_defaults_when_file_is_missing(monkeypatch, tmp_path) -> None
 def test_load_state_supports_legacy_balance_only_format(monkeypatch, tmp_path) -> None:
     state_file = tmp_path / "state.json"
     state_file.write_text(json.dumps({"balance": 4_321}))
-    monkeypatch.setattr("casino.data._STATE_FILE", state_file)
+    monkeypatch.setattr("gamba.data._STATE_FILE", state_file)
 
     state = load_state()
 
@@ -29,9 +29,9 @@ def test_load_state_supports_legacy_balance_only_format(monkeypatch, tmp_path) -
 
 def test_save_state_round_trip(monkeypatch, tmp_path) -> None:
     state_file = tmp_path / "state.json"
-    monkeypatch.setattr("casino.data._STATE_FILE", state_file)
+    monkeypatch.setattr("gamba.data._STATE_FILE", state_file)
 
-    save_state(CasinoState(balance=5_555, last_daily_claim_date="2026-05-06"))
+    save_state(GambaState(balance=5_555, last_daily_claim_date="2026-05-06"))
     loaded = load_state()
 
     assert loaded.balance == 5_555

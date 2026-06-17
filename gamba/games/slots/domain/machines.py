@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from itertools import product
 
-from casino.games.slots.domain.config import (
+from gamba.games.slots.domain.config import (
     FreeSpinRoundEffect,
     FreeSpinRule,
     HoldAndSpinRule,
@@ -14,7 +14,7 @@ from casino.games.slots.domain.config import (
     WeightedSymbol,
     WildRule,
 )
-from casino.games.slots.domain.symbols import SymbolId
+from gamba.games.slots.domain.symbols import SymbolId
 
 
 _BASE_ROW_PATHS: tuple[tuple[int, ...], ...] = (

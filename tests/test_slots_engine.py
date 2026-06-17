@@ -3,13 +3,13 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from math import comb
 
-from casino.core.wallet import Wallet
-from casino.games.slots.application.session import SlotSession
-from casino.games.slots.domain.engine import SlotEngine
-from casino.games.slots.domain.machines import CLASSIC, SHAMROCK_SPINS
-from casino.games.slots.domain.models import Grid, SpinResult
-from casino.games.slots.domain.symbols import SymbolId
-from casino.games.slots.ui.reel_widget import ReelWidget
+from gamba.core.wallet import Wallet
+from gamba.games.slots.application.session import SlotSession
+from gamba.games.slots.domain.engine import SlotEngine
+from gamba.games.slots.domain.machines import CLASSIC, SHAMROCK_SPINS
+from gamba.games.slots.domain.models import Grid, SpinResult
+from gamba.games.slots.domain.symbols import SymbolId
+from gamba.games.slots.ui.reel_widget import ReelWidget
 
 
 def make_engine(seed: int = 0) -> SlotEngine:
@@ -421,44 +421,6 @@ class TestSlotSession:
 
         assert session.bet == starting_bet
         assert session.active_lines == starting_lines
-
-    def test_secret_guarantee_forces_next_spin_to_award_bonus(self) -> None:
-        class SequenceEngine:
-            def __init__(self) -> None:
-                self._config = SHAMROCK_SPINS
-                self.calls = 0
-
-            def spin(
-                self,
-                active_line_count: int | None = None,
-                total_bet: int = 1,
-                free_spin_feature_state: dict[str, str | int | bool] | None = None,
-            ) -> SpinResult:
-                self.calls += 1
-                empty_grid = tuple(
-                    tuple(SymbolId.COIN for _ in range(SHAMROCK_SPINS.cols))
-                    for _ in range(SHAMROCK_SPINS.rows)
-                )
-                if self.calls == 1:
-                    return SpinResult(grid=empty_grid, wins=(), total_multiplier=0, free_spins_awarded=0)
-                return SpinResult(
-                    grid=empty_grid,
-                    wins=(),
-                    total_multiplier=0,
-                    free_spins_awarded=0,
-                    bonus_triggered=True,
-                    bonus_payout=500,
-                )
-
-        engine = SequenceEngine()
-        session = SlotSession(engine=engine, wallet=Wallet(balance=500), bet=10)
-        session.arm_guaranteed_next_free_spin()
-
-        outcome = session.spin()
-
-        assert engine.calls == 2
-        assert outcome.result.bonus_triggered
-        assert outcome.result.bonus_payout == 500
 
     def test_book_of_ra_expanding_symbol_context_persists_across_retrigger(self) -> None:
         class SequenceEngine:

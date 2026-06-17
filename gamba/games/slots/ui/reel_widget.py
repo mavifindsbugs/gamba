@@ -8,7 +8,7 @@ from rich.text import Text
 from textual.reactive import reactive
 from textual.widgets import Static
 
-from casino.games.slots.domain.symbols import SymbolId
+from gamba.games.slots.domain.symbols import SymbolId
 
 SymbolStyleMap = Mapping[str, str]
 BonusLabel = tuple[str, str] | None

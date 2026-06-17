@@ -1,4 +1,4 @@
-"""Persistence helpers for casino state."""
+"""Persistence helpers for gamba state."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ _DEFAULT_BALANCE = 2_000
 
 
 @dataclass(frozen=True)
-class CasinoState:
+class GambaState:
     balance: int
     last_daily_claim_date: str | None = None
 
@@ -36,25 +36,25 @@ def can_claim_daily(last_daily_claim_date: str | None, *, today: str | None = No
     return last_daily_claim_date != candidate_today
 
 
-def load_state() -> CasinoState:
+def load_state() -> GambaState:
     """Return saved casino state, with compatibility for old save formats."""
     try:
         data = json.loads(_STATE_FILE.read_text())
     except (FileNotFoundError, json.JSONDecodeError):
-        return CasinoState(balance=_DEFAULT_BALANCE)
+        return GambaState(balance=_DEFAULT_BALANCE)
 
     try:
         balance = int(data["balance"])
     except (TypeError, KeyError, ValueError):
-        return CasinoState(balance=_DEFAULT_BALANCE)
+        return GambaState(balance=_DEFAULT_BALANCE)
 
     claim_date = data.get("last_daily_claim_date")
     if claim_date is not None and not isinstance(claim_date, str):
         claim_date = None
-    return CasinoState(balance=balance, last_daily_claim_date=claim_date)
+    return GambaState(balance=balance, last_daily_claim_date=claim_date)
 
 
-def save_state(state: CasinoState) -> None:
+def save_state(state: GambaState) -> None:
     """Persist full casino state to disk."""
     payload = {
         "balance": state.balance,
@@ -72,4 +72,4 @@ def load_balance() -> int:
 def save_balance(balance: int) -> None:
     """Persist *balance* to disk."""
     state = load_state()
-    save_state(CasinoState(balance=balance, last_daily_claim_date=state.last_daily_claim_date))
+    save_state(GambaState(balance=balance, last_daily_claim_date=state.last_daily_claim_date))

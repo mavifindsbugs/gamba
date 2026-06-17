@@ -32,7 +32,6 @@ class SlotMachineScreen(GameScreen):
         ("m", "lines_up", "Lines +"),
         ("i", "toggle_overview", "Legend"),
         ("f", "toggle_font_fallback", "Fallback Font"),
-        Binding("ctrl+shift+g", "secret_next_free_spin", "", show=False),
     ]
 
     bet: reactive[int] = reactive(0)
@@ -77,8 +76,6 @@ class SlotMachineScreen(GameScreen):
             Button("Lines -", id="lines-down", variant="default"),
             Button("Legend", id="legend-toggle", variant="default"),
         ]
-        if self._has_trigger_features():
-            control_buttons.append(Button("?", id="secret-free-spin", variant="primary"))
 
         yield from super().compose()
         yield Vertical(
@@ -203,7 +200,6 @@ class SlotMachineScreen(GameScreen):
             "lines-up": self.action_lines_up,
             "lines-down": self.action_lines_down,
             "legend-toggle": self.action_toggle_overview,
-            "secret-free-spin": self.action_secret_next_free_spin,
         }
         action = actions.get(event.button.id or "")
         if action:
@@ -465,13 +461,7 @@ class SlotMachineScreen(GameScreen):
     def action_toggle_overview(self) -> None:
         self.show_top_overview = not self.show_top_overview
 
-    def action_secret_next_free_spin(self) -> None:
-        if self.spinning:
-            return
-        if not self._has_trigger_features():
-            return
-        self._session.arm_guaranteed_next_free_spin()
-        self._set_status("Secret primed: next spin guarantees a bonus trigger")
+
 
     def _show_idle_symbols(self) -> None:
         ids = self._config.symbol_ids

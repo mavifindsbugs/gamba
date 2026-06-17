@@ -21,7 +21,7 @@ dev = [
 ]
 
 [project.scripts]
-casino = "casino.app:run"
+gamba = "gamba.app:run"
 
 [build-system]
 requires = ["setuptools>=68", "wheel"]
@@ -32,7 +32,7 @@ include-package-data = true
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["casino*"]
+include = ["gamba*"]
 
 [tool.ruff]
 line-length = 100

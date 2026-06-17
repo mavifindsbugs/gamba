@@ -1,6 +1,11 @@
-# Casino
+# Gamba
 
-A modern terminal casino built with Python + Textual.
+A fun terminal slot machine + pack opening simulator built with Python and Textual.
+
+For entertainment only. Please don't gamble!
+
+![showcase](/docs/showcase.svg)
+
 
 ## Requirements
 
@@ -13,5 +18,5 @@ A modern terminal casino built with Python + Textual.
 python -m venv .venv
 source .venv/bin/activate
 pip install -e .
-casino
+gamba
 ```

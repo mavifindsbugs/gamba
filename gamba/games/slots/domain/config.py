@@ -4,7 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
 
-from casino.games.slots.domain.symbols import SymbolId
+from gamba.games.slots.domain.symbols import SymbolId
 
 GridPosition = tuple[int, int]
 

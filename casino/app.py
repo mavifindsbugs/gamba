@@ -7,11 +7,14 @@ from textual.screen import Screen
 from textual.widgets import Button, Footer, Header, Label
 
 from casino.data import CasinoState, can_claim_daily, load_state, local_today_iso, save_state
+from casino.games.cards.domain.config import STANDARD_BOOSTER
+from casino.games.cards.ui.screen import BoosterScreen
 from casino.games.slots.domain.machines import CLASSIC, SHAMROCK_SPINS
 from casino.games.slots.ui.screen import SlotMachineScreen
 
 _MACHINES = [CLASSIC, SHAMROCK_SPINS]
 _SCREEN_NAME = {m.name: f"slots_{i}" for i, m in enumerate(_MACHINES)}
+_BOOSTER_SCREEN = "booster_0"
 
 
 class LobbyScreen(Screen):
@@ -30,6 +33,7 @@ class LobbyScreen(Screen):
                     Button(f"Play  {m.name}", id=f"play-{_SCREEN_NAME[m.name]}", variant="success")
                     for m in _MACHINES
                 ],
+                Button(f"Open  {STANDARD_BOOSTER.name}", id=f"play-{_BOOSTER_SCREEN}", variant="warning"),
                 Button("Quit", id="quit-app", variant="error"),
                 id="lobby-card",
             )
@@ -48,7 +52,7 @@ class LobbyScreen(Screen):
         claim_button.label = "Claim Daily +$2,000" if can_claim else "Claimed Today"
 
     def on_button_pressed(self, event: Button.Pressed) -> None:
-        if event.button.id and event.button.id.startswith("play-slots_"):
+        if event.button.id and event.button.id.startswith("play-"):
             screen_name = event.button.id.removeprefix("play-")
             self.app.push_screen(screen_name)
         elif event.button.id == "claim-daily":
@@ -58,7 +62,7 @@ class LobbyScreen(Screen):
             self.app.exit()
 
 
-class CasinoApp(App):
+class GambaApp(App):
     CSS_PATH = "assets/styles.tcss"
     TITLE = "Gamba"
     SUB_TITLE = "Terminal Casino"
@@ -71,6 +75,7 @@ class CasinoApp(App):
         self._last_daily_claim_date = state.last_daily_claim_date
         self.balance = state.balance
         self.install_screen(LobbyScreen(name="lobby"), name="lobby")
+        self.install_screen(BoosterScreen(STANDARD_BOOSTER, name=_BOOSTER_SCREEN), name=_BOOSTER_SCREEN)
         for machine in _MACHINES:
             screen_name = _SCREEN_NAME[machine.name]
             self.install_screen(SlotMachineScreen(machine, name=screen_name), name=screen_name)
@@ -91,7 +96,7 @@ class CasinoApp(App):
 
 
 def run() -> None:
-    CasinoApp().run()
+    GambaApp().run()
 
 
 if __name__ == "__main__":

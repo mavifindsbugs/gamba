@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from pydantic import BaseModel, Field
 
-from casino.games.slots.domain.symbols import SymbolId
+from gamba.games.slots.domain.symbols import SymbolId
 
 Grid = tuple[tuple[SymbolId, ...], ...]
 

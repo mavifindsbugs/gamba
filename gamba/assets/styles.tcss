@@ -296,3 +296,209 @@ Button:hover {
     color: #ffe588;
     text-style: bold blink;
 }
+
+#booster-layout {
+    width: 100%;
+    height: 1fr;
+    align: center middle;
+    padding: 1 2;
+}
+
+#booster-title {
+    width: 100%;
+    content-align: center middle;
+    color: #8ec7ff;
+    text-style: bold;
+    margin-top: 1;
+}
+
+#booster-pack-info {
+    width: 100%;
+    content-align: center middle;
+    color: #d8efff;
+    margin-top: 1;
+}
+
+#booster-status {
+    width: 100%;
+    content-align: center middle;
+    color: #dfe8f3;
+    margin-bottom: 1;
+}
+
+#booster-stage {
+    width: 100%;
+    height: auto;
+    min-height: 16;
+    align: center middle;
+    margin-bottom: 1;
+}
+
+#booster-progress {
+    width: 100%;
+    content-align: center middle;
+    color: #c9d7e4;
+    margin-bottom: 1;
+}
+
+#booster-summary-title {
+    width: 100%;
+    content-align: center middle;
+    color: #8ec7ff;
+    text-style: bold;
+    margin-bottom: 1;
+}
+
+#booster-summary-row {
+    width: 100%;
+    height: auto;
+    min-height: 16;
+    align: center middle;
+    border: round #6d9ec6;
+    background: #101a26;
+    padding: 1 1;
+    margin-bottom: 1;
+}
+
+#booster-summary-total {
+    width: 100%;
+    content-align: center middle;
+    color: #edf6ff;
+    text-style: bold;
+    margin-bottom: 1;
+}
+
+#booster-summary-title.hidden,
+#booster-summary-row.hidden,
+#booster-summary-total.hidden,
+.booster-pack.hidden {
+    display: none;
+}
+
+.booster-pack {
+    width: 20;
+    height: 11;
+    min-width: 20;
+    margin: 0 2 0 0;
+    border: heavy #8b5d2d;
+    background: #26160e;
+    color: #f3dfc5;
+    content-align: center middle;
+    text-align: center;
+}
+
+.booster-pack.pack-ready {
+    border: heavy #d6a65c;
+    background: #342010;
+    color: #fff1d3;
+    text-style: bold;
+}
+
+.booster-pack.pack-open {
+    border: heavy #b98b57;
+    background: #2b1d15;
+    color: #fff0df;
+}
+
+.booster-pack.pack-empty {
+    border: heavy #7a7874;
+    background: #202020;
+    color: #d9d9d9;
+}
+
+.booster-card {
+    width: 21;
+    height: 13;
+    min-width: 21;
+    margin: 0 0 0 1;
+    content-align: center middle;
+    text-align: center;
+    color: #f4efe3;
+}
+
+.booster-card.hidden {
+    display: none;
+}
+
+.booster-card.card-face-down {
+    border: heavy #7f5c31;
+    background: #1d1116;
+    color: #f1dbc0;
+}
+
+.booster-card.card-face-up {
+    border: heavy #c8c7c2;
+    background: #151515;
+    color: #f5f0e4;
+}
+
+.booster-card.card-active {
+    border: heavy #a6d9ff;
+    background: #172536;
+    color: #f8fbff;
+}
+
+.booster-card.card-holo {
+    text-style: bold;
+}
+
+.booster-card.card-holo-glow {
+    border: heavy #aee9ff;
+    color: #f2fdff;
+}
+
+.booster-card.finish-holo {
+    border: heavy #8fe9ff;
+    background: #123247;
+    color: #e8fcff;
+}
+
+.booster-card.finish-prismatic {
+    border: heavy #ffd48a;
+    background: #3a1c4d;
+    color: #fff7e5;
+    text-style: bold;
+}
+
+.booster-card.finish-mythic {
+    border: heavy #fff2a8;
+    background: #4a1728;
+    color: #fff8e5;
+    text-style: bold blink;
+}
+
+.booster-card.card-exit {
+    margin-left: 10;
+    opacity: 40%;
+}
+
+.booster-card.rarity-common {
+    border: heavy #d6c6a6;
+    background: #26211a;
+    color: #f4e6cb;
+}
+
+.booster-card.rarity-uncommon {
+    border: heavy #78d694;
+    background: #102418;
+    color: #d9ffe3;
+}
+
+.booster-card.rarity-rare {
+    border: heavy #77c5ff;
+    background: #102034;
+    color: #dbf1ff;
+}
+
+.booster-card.rarity-epic {
+    border: heavy #ff9f54;
+    background: #351b0e;
+    color: #fff1db;
+}
+
+.booster-card.rarity-legendary {
+    border: heavy #ffe485;
+    background: #3a2a0d;
+    color: #fff8d9;
+    text-style: bold;
+}

@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from random import Random
 
-from casino.games.slots.domain.config import FreeSpinRule, HoldAndSpinRule, JackpotTier, SlotMachineConfig
-from casino.games.slots.domain.models import BonusSymbolValue, Grid, SpinResult, WinLine
-from casino.games.slots.domain.symbols import SymbolId
+from gamba.games.slots.domain.config import FreeSpinRule, HoldAndSpinRule, JackpotTier, SlotMachineConfig
+from gamba.games.slots.domain.models import BonusSymbolValue, Grid, SpinResult, WinLine
+from gamba.games.slots.domain.symbols import SymbolId
 
 
 class SlotEngine:

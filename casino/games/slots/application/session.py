@@ -123,10 +123,7 @@ class SlotSession:
     def can_spin(self) -> bool:
         return self.wager_locked or self._wallet.can_afford(self.total_bet)
 
-    def arm_guaranteed_next_free_spin(self) -> None:
-        if not self._has_trigger_features():
-            return
-        self._force_next_free_spin_trigger = True
+
 
     def spin(self) -> SpinOutcome:
         if not self.can_spin():
